@@ -514,6 +514,8 @@ function dayISO(off,base){return new Date(Date.parse((base||today)+"T12:00:00Z")
 function wdOf(iso){return new Date(iso+"T12:00:00Z").getUTCDay()}
 function dShort(iso){const [,m,d]=iso.split("-");return (+d)+"/"+(+m)}
 function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+/* Cochilo: bateria antes → depois. Quando o Garmin não mediu, é estimativa e aparece com "~". */
+function cochiloBB(c){if(!c)return"";if(c.bb_antes!=null&&c.bb_depois_garmin!=null)return c.bb_antes+" → "+c.bb_depois_garmin;if(c.bb_depois)return"~"+c.bb_depois[0]+"–"+c.bb_depois[1]+" depois";return""}
 function hmTxt(h){if(h==null||isNaN(h))return"–";const t=Math.round(h*60);return Math.floor(t/60)+"h"+String(t%60).padStart(2,"0")}
 function hmB(h){if(h==null||isNaN(h))return"–";const t=Math.round(Math.abs(h)*60);return Math.floor(t/60)+"<small>h</small>"+String(t%60).padStart(2,"0")}
 function num(v,nd=1){return v==null||isNaN(v)?"–":String(Math.round(v*10**nd)/10**nd).replace(".",",")}
@@ -885,7 +887,9 @@ function renderCorpo(){
  const rf=refs(n),hrvT=n.hrv==null?"":(hb.length&&n.hrv<hb[0]?"abaixo da sua faixa: treino leve":hb.length&&n.hrv>hb[1]?"acima da faixa: bom dia para treinar":["UNBALANCED","LOW","POOR"].includes(n.hrv_status)?"fora do seu padrão: treino leve":"dentro da sua faixa: treino mantido")+(rf.hrv?" ("+rf.hrv+")":"");
  const fcT=n.fc_rep==null||n.fc_base==null?"":n.fc_rep>n.fc_base+3?"acima do seu normal ("+Math.round(n.fc_base)+"): sinal de cansaço":"no seu normal ("+Math.round(n.fc_base)+")";
  const bb=n.bb_acordar,bbT=bb==null?"":bb>=70?"energia para o dia todo":bb>=45?"energia até a tarde":"tanque baixo: poupe energia";
- $("cEff").innerHTML=`<div><span>HRV</span><b>${n.hrv??"–"} ms</b><i>${hrvT}</i></div><div><span>FC repouso</span><b>${n.fc_rep??"–"} bpm</b><i>${fcT}</i></div><div><span>Bateria ao acordar</span><b>${bb??"–"}</b><i>${bbT}</i></div>`;
+ const cz=H?.cochilo,czB=cochiloBB(cz);
+ const czT=!cz?"":(cz.fonte==="garmin"?"registrado pelo Garmin":cz.fonte==="chat"?"horário que você me passou":"estimado pela FC e pelo estresse")+(czB?" · bateria "+czB:"");
+ $("cEff").innerHTML=`<div><span>HRV</span><b>${n.hrv??"–"} ms</b><i>${hrvT}</i></div><div><span>FC repouso</span><b>${n.fc_rep??"–"} bpm</b><i>${fcT}</i></div><div><span>Bateria ao acordar</span><b>${bb??"–"}</b><i>${bbT}</i></div>`+(cz?`<div><span>Cochilo</span><b>${cz.ini?esc(cz.ini)+"–"+esc(cz.fim):hmTxt(cz.min/60)}</b><i>${esc(czT)}</i></div>`:"");
  const dep=deitar(today),b2=blocksFor(dayISO(1))[0];
  let act=H?.sugestoes?.[0]?.titulo||"";
  {const sr=sleepRec(today);if(sr.rec<sr.plan||sr.wake-1440<360)act="Deitar às "+fmtMin(sr.rec)+": amanhã acorda "+fmtMin(sr.wake)}
