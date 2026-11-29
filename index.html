@@ -319,15 +319,6 @@ textarea.field{min-height:96px;resize:vertical}
 
 #v-treino .chead{padding-bottom:4px}
 #v-treino .week{margin-top:6px}
-/* diário de treino */
-.dtr{margin:10px 12px 0;border-radius:22px;padding:13px 16px;display:grid;gap:7px;text-align:left;width:calc(100% - 24px)}
-.dtr .k{display:flex;justify-content:space-between;gap:10px}
-.dtr p{font-size:13.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap}
-.dtr .tg{display:flex;flex-wrap:wrap;gap:5px}
-.dtr .tg span{font-size:11.5px;background:rgba(29,27,46,.07);border-radius:999px;padding:4px 9px}
-.dtr .st{font-size:11.5px;color:var(--soft)}
-.dtr .st.off{color:#b0306f}
-#dtText{min-height:130px;resize:vertical;line-height:1.4}
 
 /* variação: menos caixas */
 .read{gap:0;margin:2px 20px 0}
@@ -376,7 +367,6 @@ textarea.field{min-height:96px;resize:vertical}
  <div id="tSemana">
   <div class="week glass" id="tWeek"></div>
   <div id="tNow"></div>
-  <div id="tDiario"></div>
   <div id="tEx"></div>
  </div>
  <div id="tZonas" hidden>
@@ -464,15 +454,6 @@ textarea.field{min-height:96px;resize:vertical}
  <div class="sfoot"><button id="ckBack">Pular</button><button class="btn" id="ckNext">Próximo →</button></div>
 </div>
 
-<div class="sheet" id="s-diario" role="dialog" aria-label="Diário do treino">
- <div class="grab"></div>
- <div class="shead"><span class="stitle">Diário</span><span class="mono" id="dtDay"></span><button class="x" data-close aria-label="Fechar">×</button></div>
- <div id="dtBody" style="display:grid;gap:12px"></div>
- <textarea class="field" id="dtText" maxlength="4000" placeholder="Como se sentiu, o que comeu antes, ritmo, estômago, clima… Escreva do seu jeito."></textarea>
- <p class="note">Tudo é opcional. Uma linha já ajuda a cruzar com sono, HRV e ritmo.</p>
- <div class="sfoot"><button id="dtDel">Apagar</button><button class="btn pink" id="dtSave">Salvar</button></div>
-</div>
-
 <div class="sheet" id="s-perguntar" role="dialog" aria-label="Perguntar">
  <div class="grab"></div>
  <div class="shead"><span class="stitle">Perguntar</span><button class="x" data-close aria-label="Fechar">×</button></div>
@@ -500,7 +481,7 @@ textarea.field{min-height:96px;resize:vertical}
   <p class="note" id="akMsg"></p>
   <div class="row2"><button class="btn" id="akSave">Salvar</button><button class="btn ghost" id="akDel">Apagar</button></div>
  </div>
- <div class="grp"><span class="mono ink">Backup do check-in e do diário</span>
+ <div class="grp"><span class="mono ink">Backup do check-in</span>
   <div class="row2"><button class="btn" id="bkCopy">Copiar</button><button class="btn ghost" id="bkDown">Baixar</button></div>
   <textarea class="field" id="bkIn" placeholder="Cole o backup aqui"></textarea>
   <div class="row2"><button class="btn ghost" id="bkRest">Restaurar</button></div>
@@ -652,8 +633,6 @@ async function load(){
   const got=await Promise.all(ds.map(d=>gh("data/diario/"+d+".json").catch(()=>null)));
   const nd={};ds.forEach((d,i)=>{if(got[i])nd[d]=slimDia(got[i])});DI=nd;cacheSet("diario",nd);
   renderAll();
-  try{await dtPull()}catch(_){}
-  dtSync();
  }catch(err){
   let m;
   if(err.status===401)m="O GitHub recusou o token: ele está errado, incompleto ou expirou. Crie outro e cole de novo.";
@@ -704,74 +683,6 @@ $("ckNext").addEventListener("click",()=>{
  const all=ckAll(),d={};Object.entries(ck.d).forEach(([k,v])=>{if(v!==undefined)d[k]=v});d.v=3;d.salvo=new Date().toISOString();all[ck.day]=d;ckSave(all);
  closeSheets();toast("Check-in salvo");renderAll();
 });
-
-/* diário de treino: salva no aparelho e, se o token puder escrever, em data/diario-treino/AAAA-MM-DD.json */
-const DK="lam:diarioTreino",DPATH="data/diario-treino/";
-const DT_COMO=[["rendeu","Rendeu bem"],["normal","Normal"],["pesado","Pesado"]];
-const DT_EST=[["tranquilo","Tranquilo"],["incomodou","Incomodou"]];
-const DT_ANTES=[["comi_1h","Comi até 1h antes"],["comi_2h","Comi 2h+ antes"],["sem_comer","Sem comer antes"],["cafe","Café antes"],["carbo_durante","Carbo durante"]];
-const DT_TIPO=[["corrida","Corrida"],["forca","Força"],["outro","Outro"]];
-function dtAll(){try{return JSON.parse(ls(DK)||"{}")||{}}catch(e){return{}}}
-function dtSaveAll(a){ls(DK,JSON.stringify(a))}
-function dtTipoOf(w){if(!w)return null;return w.sport==="running"||w.steps?"corrida":"forca"}
-function dtLabel(l,k){return (l.find(x=>x[0]===k)||[])[1]||""}
-function dtTags(e){return [dtLabel(DT_TIPO,e.tipo),e.como&&dtLabel(DT_COMO,e.como),e.estomago&&"Estômago: "+dtLabel(DT_EST,e.estomago).toLowerCase(),...(e.antes||[]).map(k=>dtLabel(DT_ANTES,k))].filter(Boolean)}
-function utf8b64(t){const b=new TextEncoder().encode(t);let s="";b.forEach(x=>s+=String.fromCharCode(x));return btoa(s)}
-async function ghSha(path){const r=await fetch(`https://api.github.com/repos/${REPO}/contents/${encodeURI(path)}`,{headers:{Authorization:"Bearer "+ls(TK).trim(),Accept:"application/vnd.github+json"},cache:"no-store"});if(r.status===404)return null;if(!r.ok)throw Object.assign(new Error("http "+r.status),{status:r.status});return (await r.json()).sha}
-async function ghWrite(path,obj,msg){
- if(!ls(TK))throw Object.assign(new Error("sem token"),{status:401});
- const sha=await ghSha(path);
- if(obj===null&&!sha)return;
- const body=obj===null?{message:msg,sha}:{message:msg,content:utf8b64(JSON.stringify(obj,null,1)+"\n"),...(sha?{sha}:{})};
- const r=await fetch(`https://api.github.com/repos/${REPO}/contents/${encodeURI(path)}`,{method:obj===null?"DELETE":"PUT",headers:{Authorization:"Bearer "+ls(TK).trim(),Accept:"application/vnd.github+json","Content-Type":"application/json"},body:JSON.stringify(body)});
- if(!r.ok)throw Object.assign(new Error("http "+r.status),{status:r.status});
-}
-let dtSyncing=false;
-async function dtSync(){
- if(dtSyncing||!ls(TK))return;dtSyncing=true;
- try{const a=dtAll();for(const [d,e] of Object.entries(a)){if(e.sync)continue;
-  try{await ghWrite(DPATH+d+".json",e.apagado?null:Object.assign({},e,{sync:undefined}),(e.apagado?"Diário de treino: apaga ":"Diário de treino: ")+d);
-   const b=dtAll();if(b[d]&&b[d].salvo===e.salvo){if(e.apagado)delete b[d];else b[d].sync=true;dtSaveAll(b)}}
-  catch(err){if(err.status===403||err.status===404||err.status===401){ls("lam:dtSemEscrita","1")}break}}
- }finally{dtSyncing=false;renderTreino()}
-}
-async function dtPull(){
- const ds=[];for(let i=-13;i<=0;i++)ds.push(dayISO(i));
- const got=await Promise.all(ds.map(d=>gh(DPATH+d+".json").catch(()=>null)));
- const a=dtAll();let ch=false;
- ds.forEach((d,i)=>{const r=got[i];if(!r||!r.salvo)return;const l=a[d];if(!l||(l.sync&&r.salvo>l.salvo)){a[d]=Object.assign(r,{sync:true});ch=true}});
- if(ch)dtSaveAll(a);
-}
-const dt={day:null,d:{}};
-function dtOpen(day){dt.day=day;const e=dtAll()[day];const w=workout(day);
- dt.d=e&&!e.apagado?JSON.parse(JSON.stringify(e)):{tipo:dtTipoOf(w)||undefined,antes:[]};if(!Array.isArray(dt.d.antes))dt.d.antes=[];
- $("dtDay").textContent=(day===today?"hoje":WD[wdOf(day)]+" "+dShort(day));$("dtText").value=dt.d.texto||"";$("dtDel").hidden=!(e&&!e.apagado);
- openSheet("diario");dtRender()}
-function dtChips(k,l,multi){return `<div class="chips">${l.map(([v,t])=>`<button data-dk="${k}" data-dv="${v}"${multi?' data-multi="1"':""} class="${(multi?dt.d[k].includes(v):dt.d[k]===v)?"on":""}">${t}</button>`).join("")}</div>`}
-function dtRender(){const w=workout(dt.day);
- $("dtBody").innerHTML=`<div class="grp"><span class="mono ink">${w?esc(nameTxt(w.name)):"Treino"}</span>${dtChips("tipo",DT_TIPO)}</div>`+
-  `<div class="grp"><span class="mono">Como foi</span>${dtChips("como",DT_COMO)}</div>`+
-  `<div class="grp"><span class="mono">Estômago</span>${dtChips("estomago",DT_EST)}</div>`+
-  `<div class="grp"><span class="mono">Antes e durante</span>${dtChips("antes",DT_ANTES,1)}</div>`}
-$("dtBody").addEventListener("click",e=>{const b=e.target.closest("[data-dk]");if(!b)return;const k=b.dataset.dk,v=b.dataset.dv;
- if(b.dataset.multi)dt.d[k]=dt.d[k].includes(v)?dt.d[k].filter(x=>x!==v):[...dt.d[k],v];else dt.d[k]=dt.d[k]===v?undefined:v;
- const pos=$("s-diario").scrollTop;dtRender();$("s-diario").scrollTop=pos});
-$("dtSave").addEventListener("click",()=>{
- const t=$("dtText").value.trim(),d=dt.d,a=dtAll(),w=workout(dt.day);
- const vazio=!t&&!d.como&&!d.estomago&&!d.antes.length;
- if(vazio){if(a[dt.day]){a[dt.day]={apagado:true,salvo:new Date().toISOString()};dtSaveAll(a)}closeSheets();renderTreino();dtSync();return}
- const e={v:1,data:dt.day,treino:{arquivo:workoutFile(dt.day)||null,nome:w?.name||null},tipo:d.tipo||null,texto:t,como:d.como||null,estomago:d.estomago||null,antes:d.antes,salvo:new Date().toISOString()};
- a[dt.day]=e;dtSaveAll(a);closeSheets();toast("Diário salvo");renderTreino();dtSync()});
-$("dtDel").addEventListener("click",()=>{const a=dtAll();if(!a[dt.day])return closeSheets();a[dt.day]={apagado:true,salvo:new Date().toISOString()};dtSaveAll(a);closeSheets();toast("Registro apagado");renderTreino();dtSync()});
-function renderDiario(){
- const el=$("tDiario");if(!el)return;
- if(!tSel||tSel>today){el.innerHTML="";return}
- const e=dtAll()[tSel];
- if(!e||e.apagado){el.innerHTML=`<button class="more glass" data-diario="${tSel}"><span>Escrever sobre este treino</span><span>+</span></button>`;return}
- const tg=dtTags(e),off=!e.sync;
- const st=off?(ls("lam:dtSemEscrita")?"Salvo só neste aparelho: o token não tem permissão de escrita":"Salvo neste aparelho · enviando"):"Salvo no app";
- el.innerHTML=`<button class="dtr glass" data-diario="${tSel}"><div class="k"><span class="mono ink">Diário</span><span class="mono">editar</span></div>${e.texto?`<p>${esc(e.texto)}</p>`:""}${tg.length?`<div class="tg">${tg.map(x=>`<span>${esc(x)}</span>`).join("")}</div>`:""}<span class="st${off&&ls("lam:dtSemEscrita")?" off":""}">${st}</span></button>`;
-}
 
 /* dicas */
 const SONO_T=[["Mesma hora de acordar","Quem manda no sono é a hora de acordar. Fixe ela, inclusive no fim de semana, e o sono da noite vem sozinho.","Sono"],["Luz forte cedo","10 minutos de luz natural na primeira hora do dia adiantam o relógio interno. O sono chega mais cedo à noite.","Sono"],["Cafeína até 14h","A cafeína fica horas no corpo. Depois das 14h ela ainda está agindo na hora de deitar.","Sono"],["Desacelerar tem hora","45 minutos antes de deitar: luz baixa, telas longe, uma coisa repetitiva. O corpo aprende o sinal.","Sono"],["Cochilo curto","Até 20 minutos e antes das 15h. Mais que isso rouba sono da noite.","Sono"]];
@@ -890,7 +801,6 @@ function renderTreino(){
  const Z=ROT?.zonas||[["Z1","até 134"],["Z2","135–150"],["Z3","151–165"],["Z4","166–175"],["Z5","176+"]];
  const zc=["#c9d4ff","#ff9fcb","#ff5ea8","#e0307f","#8a1450"];
  $("tZones").innerHTML=Z.map((z,i)=>`<div class="${i===1?"me":""}"><b>${z[0]}</b><i style="--c:${zc[i]};width:${30+i*14}%"></i><span>${z[1]}</span></div>`).join("");
- renderDiario();
  const t=H?.treino||{};
  $("tCarga").innerHTML=`<div class="glass"><b>${num(t.km_7)}<small>km</small></b><span>7 dias</span></div><div class="glass"><b>${num(t.acwr,2)}</b><span>Carga</span></div><div class="glass"><b>${num(t.vo2max)}</b><span>VO2máx</span></div>`;
 }
@@ -1044,7 +954,6 @@ document.addEventListener("click",e=>{
  const g=e.target.closest("[data-go]");if(g){go(g.dataset.go);return}
  const o=e.target.closest("[data-open]");if(o){const s=o.dataset.open;if(s==="checkin")ckOpen(today);else if(s==="outrodia"){$("odDate").max=today;$("odDate").value=dayISO(-1);openSheet(s)}else openSheet(s);return}
  if(e.target.closest("[data-close]")||e.target===$("scrim")){closeSheets();return}
- const dg=e.target.closest("[data-diario]");if(dg){dtOpen(dg.dataset.diario);return}
  const t=e.target.closest("[data-tday]");if(t){tSel=t.dataset.tday;tPh=null;renderTreino();return}
  const fa=e.target.closest("[data-fase]");if(fa){tPh=+fa.dataset.fase;renderTreino();return}
  const tt=e.target.closest("[data-ttab]");if(tt){document.querySelectorAll("[data-ttab]").forEach(b=>b.classList.toggle("on",b===tt));$("tSemana").hidden=tt.dataset.ttab!=="semana";$("tZonas").hidden=tt.dataset.ttab!=="zonas"}
@@ -1100,12 +1009,12 @@ $("plDel").addEventListener("click",()=>{ls(PL,null);$("plMsg").textContent="Pro
 $("akDel").addEventListener("click",()=>{ls(AK,null);$("akMsg").textContent="Chave apagada deste aparelho."});
 
 /* ajustes */
-$("tokSave").addEventListener("click",()=>{const v=$("tokIn").value.replace(/\s+/g,"");if(!v)return;ls(TK,v);ls("lam:dtSemEscrita",null);$("tokIn").value="";if(ls(TK)!==v){setStatus("Este navegador não deixou salvar o token. Saia do modo privado e tente de novo.",true);return}setStatus("Conectando…");closeSheets();load()});
+$("tokSave").addEventListener("click",()=>{const v=$("tokIn").value.replace(/\s+/g,"");if(!v)return;ls(TK,v);$("tokIn").value="";if(ls(TK)!==v){setStatus("Este navegador não deixou salvar o token. Saia do modo privado e tente de novo.",true);return}setStatus("Conectando…");closeSheets();load()});
 $("tokDel").addEventListener("click",()=>{ls(TK,null);$("tokMsg").textContent="Token apagado deste aparelho."});
-function backupText(){return JSON.stringify({app:"like-a-machine",v:3,checkins:ckAll(),diario_treino:dtAll()})}
+function backupText(){return JSON.stringify({app:"like-a-machine",v:3,checkins:ckAll()})}
 $("bkCopy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(backupText());toast("Backup copiado")}catch(e){$("bkIn").value=backupText();$("bkIn").select();toast("Copie o texto do campo")}});
 $("bkDown").addEventListener("click",()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([backupText()],{type:"application/json"}));a.download="like-a-machine-backup-"+today+".json";a.click()});
-$("bkRest").addEventListener("click",()=>{try{const o=JSON.parse($("bkIn").value);const c=o.checkins||o;if(!c||typeof c!=="object")throw 0;ckSave(Object.assign(ckAll(),c));if(o.diario_treino&&typeof o.diario_treino==="object")dtSaveAll(Object.assign(dtAll(),o.diario_treino));$("bkIn").value="";toast("Backup restaurado");renderAll()}catch(e){toast("Backup inválido")}});
+$("bkRest").addEventListener("click",()=>{try{const o=JSON.parse($("bkIn").value);const c=o.checkins||o;if(!c||typeof c!=="object")throw 0;ckSave(Object.assign(ckAll(),c));$("bkIn").value="";toast("Backup restaurado");renderAll()}catch(e){toast("Backup inválido")}});
 
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 setInterval(()=>{if(!document.hidden){renderHoje();renderLinha()}},60000);
