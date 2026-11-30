@@ -412,7 +412,7 @@ textarea.field{min-height:96px;resize:vertical}
  <div class="sh"><span class="mono ink">Hora em que dormiu</span><span class="mono">vs hora de deitar</span></div>
  <div class="card glass"><div class="bdk"><span></span><div><span>← antes</span><b>deitar</b><span>depois →</span></div><span></span></div><div class="bd" id="sBed"></div><p class="note" style="margin-top:12px">À direita: hora em que o relógio detectou o sono. No centro: hora planejada para ir para a cama.</p></div>
  <div class="sh"><span class="mono ink">Consistência do sono</span><span class="mono">dia em que acordou</span></div>
- <div class="card glass"><div class="tl" id="sTl"></div><div class="nbk"><span style="--c:var(--lav)">sono</span><span class="ln1">dormir média</span><span class="ln2">acordar média</span><span class="tk">acordar da agenda</span></div><div class="avg2" id="sTlAvg"></div></div>
+ <div class="card glass"><div class="tl" id="sTl"></div><div class="nbk"><span style="--c:var(--lav)">sono</span><span class="ln1">dormir média</span><span class="ln2">acordar média</span><span class="tk">dormir e acordar da agenda</span></div><div class="avg2" id="sTlAvg"></div></div>
  <button class="more glass" data-go="regras"><span>Suas regras de sono</span><span>→</span></button>
 </section>
 
@@ -890,16 +890,17 @@ function renderSono(){
  const rows=all.filter(x=>x.ini).map(x=>{const mm=bedMin(x.ini),d=dayISO(-1,x.d);const g=(deitar(d)||[bed])[0];return{d,mm,g,df:mm-toMin(g)}});
  const sc=Math.max(120,...rows.map(r=>Math.abs(r.df)));
  $("sBed").innerHTML=rows.map(r=>{const f=Math.min(1,Math.abs(r.df)/sc).toFixed(3);return `<div><span>${WD[wdOf(r.d)]}</span><div class="tr"><i class="${r.df>DEITAR_TOL?"late":""}" style="${r.df>=0?"left":"right"}:calc(50% + 24px);width:max(6px,calc((50% - 24px) * ${f}))"></i><em>${fmtH(r.g)}</em></div><b>${fmtMin(r.mm)}</b></div>`}).join("")||`<p class="empty">Sem noites ainda</p>`;
- const tn=all.filter(x=>x.ini&&x.fim).map(x=>{const a=bedMin(x.ini),b=a+Math.round((x.fim-x.ini)/6e4),g=acordar(x.d);return{d:x.d,a,b,g:g?toMin(g[0])+1440:null}});
+ const tn=all.filter(x=>x.ini&&x.fim).map(x=>{const a=bedMin(x.ini),b=a+Math.round((x.fim-x.ini)/6e4),g=acordar(x.d),z=deitar(dayISO(-1,x.d));let zm=z?toMin(z[0]):null;if(zm!=null&&zm<720)zm+=1440;return{d:x.d,a,b,g:g?toMin(g[0])+1440:null,z:zm}});
  /* agenda: uma linha reta na hora de acordar mais comum (diferenças de poucos minutos entre dias são ignoradas) */
  const gs=tn.map(r=>r.g).filter(v=>v!=null).sort((p,q)=>p-q),ag=gs.length?gs[Math.floor(gs.length/2)]:null;
+ const zs=tn.map(r=>r.z).filter(v=>v!=null).sort((p,q)=>p-q),az=zs.length?zs[Math.floor(zs.length/2)]:null;
  if(tn.length){
-  let lo=Math.floor(Math.min(...tn.map(r=>r.a))/60)*60,hi=Math.ceil(Math.max(...tn.map(r=>r.b),ag||0)/60)*60;if(hi-lo<480)hi=lo+480;
+  let lo=Math.floor(Math.min(...tn.map(r=>r.a),az??Infinity)/60)*60,hi=Math.ceil(Math.max(...tn.map(r=>r.b),ag||0)/60)*60;if(hi-lo<480)hi=lo+480;
   const st=hi-lo>12*60?180:120,X=m=>((m-lo)/(hi-lo)*100).toFixed(2)+"%",L=m=>`calc(42px + (100% - 42px) * ${((m-lo)/(hi-lo)).toFixed(4)})`;
   const ma=tn.reduce((s,r)=>s+r.a,0)/tn.length,mb=tn.reduce((s,r)=>s+r.b,0)/tn.length;
   const sdOf=(l,m)=>l.length>1?Math.round(Math.sqrt(l.reduce((s,v)=>s+(v-m)**2,0)/l.length)):null,sa=sdOf(tn.map(r=>r.a),ma),sb=sdOf(tn.map(r=>r.b),mb);
   let ax="";for(let m=Math.ceil(lo/st)*st;m<=hi;m+=st)ax+=`<em style="left:${X(m)}">${fmtMin(m)}</em>`;
-  $("sTl").innerHTML=`<div class="ax"><span></span><div>${ax}</div></div><div class="rows"><i class="l1" style="left:${L(ma)}"></i><i class="l2" style="left:${L(mb)}"></i>${ag!=null?`<i class="l3" style="left:${L(ag)}"></i>`:""}`+tn.map(r=>`<div><span>${WD[wdOf(r.d)]}</span><div class="tr"><i style="left:${X(r.a)};width:${((r.b-r.a)/(hi-lo)*100).toFixed(2)}%"></i></div></div>`).join("")+`</div>`;
+  $("sTl").innerHTML=`<div class="ax"><span></span><div>${ax}</div></div><div class="rows"><i class="l1" style="left:${L(ma)}"></i><i class="l2" style="left:${L(mb)}"></i>${ag!=null?`<i class="l3" style="left:${L(ag)}"></i>`:""}${az!=null?`<i class="l3" style="left:${L(az)}"></i>`:""}`+tn.map(r=>`<div><span>${WD[wdOf(r.d)]}</span><div class="tr"><i style="left:${X(r.a)};width:${((r.b-r.a)/(hi-lo)*100).toFixed(2)}%"></i></div></div>`).join("")+`</div>`;
   $("sTlAvg").innerHTML=`<div><b>${fmtMin(ma)}</b><span>Hora de dormir média${sa!=null?" · ±"+sa+" min":""}</span></div><div><b>${fmtMin(mb)}</b><span>Hora de acordar média${sb!=null?" · ±"+sb+" min":""}</span></div>`;
  }else{$("sTl").innerHTML=`<p class="empty">Sem noites ainda</p>`;$("sTlAvg").innerHTML=""}
  $("rList").innerHTML=(ROT?.regras_sono||[]).map(ruleHTML).join("")||`<p class="empty">Sem regras salvas</p>`;
