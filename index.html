@@ -105,7 +105,7 @@ p{margin:0}
 .nb .tr i.short{background:var(--pink)}
 .nb .tr em{position:absolute;top:-4px;bottom:-4px;border-left:2px solid var(--ink)}
 .nb b,.bd b{font-family:var(--f-disp);font-weight:800;font-size:15px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.nbk{display:flex;gap:14px;margin-top:12px;font-family:var(--f-mono);font-size:9px;color:var(--soft);text-transform:uppercase}
+.nbk{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-family:var(--f-mono);font-size:9px;color:var(--soft);text-transform:uppercase}
 .nbk span{display:inline-flex;align-items:center;gap:5px}
 .nbk span::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
 .bd{display:grid;gap:9px}
@@ -307,6 +307,25 @@ textarea.field{min-height:96px;resize:vertical}
 .bd .tr{height:22px}
 .bd .tr i{top:4px;bottom:4px}
 .bd .tr em{position:absolute;left:50%;top:0;bottom:0;width:48px;margin-left:-24px;border:1.5px solid var(--ink);border-radius:99px;background:#fff;display:grid;place-items:center;font-style:normal;font-family:var(--f-mono);font-size:10.5px;font-weight:600;font-variant-numeric:tabular-nums}
+/* duração x necessidade e consistência do sono */
+.nb .tr i.met{background:#2fbf71}
+.avg2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;border-top:1px solid var(--rule);padding-top:12px}
+.avg2 b{display:block;font-family:var(--f-disp);font-weight:800;font-size:22px;font-variant-numeric:tabular-nums}
+.avg2 span{font-size:11.5px;color:var(--soft)}
+.tl .ax,.tl .rows>div{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:center}
+.tl .ax>div{position:relative;height:14px;margin-bottom:6px}
+.tl .ax em{position:absolute;transform:translateX(-50%);font-style:normal;font-family:var(--f-mono);font-size:9.5px;color:var(--faint);white-space:nowrap}
+.tl .rows{position:relative;display:grid;gap:9px}
+.tl .rows span{font-family:var(--f-mono);font-size:10px;color:var(--faint);text-transform:uppercase}
+.tl .tr{position:relative;height:16px;background:repeating-linear-gradient(90deg,transparent 0 3px,rgba(29,27,46,.04) 3px 4px);border-radius:4px}
+.tl .tr i{position:absolute;top:0;bottom:0;border-radius:99px;background:var(--lav)}
+.tl .tr u{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--pinkdeep);border-radius:2px}
+.tl .rows>i{position:absolute;top:-4px;bottom:-4px;margin-left:-1px;z-index:1;pointer-events:none}
+.tl .rows>i.l1{border-left:2px solid var(--ink)}
+.tl .rows>i.l2{border-left:2px dashed var(--ink)}
+.nbk .ln1::before{height:0!important;border-top:2px solid var(--ink);border-radius:0!important;background:none!important}
+.nbk .ln2::before{height:0!important;border-top:2px dashed var(--ink);border-radius:0!important;background:none!important}
+.nbk .tk::before{width:2px!important;height:10px;background:var(--pinkdeep)!important}
 /* regras de sono */
 .rule{margin:0 12px 10px;border-radius:24px;padding:18px;display:grid;gap:12px}
 .rule header{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start}
@@ -388,12 +407,12 @@ textarea.field{min-height:96px;resize:vertical}
  <div id="sNow"></div>
  <div class="sh"><span class="mono ink">Últimas 7 noites</span></div>
  <div class="read r3" id="sRead"></div>
- <div class="sh"><span class="mono ink">Quanto dormiu</span><span class="mono" id="sMetaH"></span></div>
- <div class="card glass"><div class="nb" id="sDebt"></div><div class="nbk"><span style="--c:var(--lav)">bateu a meta</span><span style="--c:var(--pink)">abaixo</span><span style="--c:var(--ink)">meta</span></div></div>
+ <div class="sh"><span class="mono ink">Duração x necessidade</span><span class="mono" id="sMetaH"></span></div>
+ <div class="card glass"><div class="nb" id="sDebt"></div><div class="nbk"><span style="--c:var(--lav)">duração</span><span style="--c:#2fbf71">necessidade atendida</span><span style="--c:var(--ink)">necessidade</span></div><div class="avg2" id="sNecAvg"></div></div>
  <div class="sh"><span class="mono ink">Hora em que dormiu</span><span class="mono">vs hora de deitar</span></div>
  <div class="card glass"><div class="bdk"><span></span><div><span>← antes</span><b>deitar</b><span>depois →</span></div><span></span></div><div class="bd" id="sBed"></div><p class="note" style="margin-top:12px">À direita: hora em que o relógio detectou o sono. No centro: hora planejada para ir para a cama.</p></div>
- <div class="sh"><span class="mono ink">Hora em que acordou</span><span class="mono" id="sWakeSd">vs hora de acordar</span></div>
- <div class="card glass"><div class="bdk"><span></span><div><span>← antes</span><b>acordar</b><span>depois →</span></div><span></span></div><div class="bd" id="sWake"></div><p class="note" style="margin-top:12px">À direita: hora em que o relógio registrou que você acordou. No centro: hora de acordar da agenda do dia. Até 30 min para mais ou para menos conta como no horário.</p></div>
+ <div class="sh"><span class="mono ink">Consistência do sono</span><span class="mono">dormiu → acordou</span></div>
+ <div class="card glass"><div class="tl" id="sTl"></div><div class="nbk"><span style="--c:var(--lav)">sono</span><span class="ln1">dormir média</span><span class="ln2">acordar média</span><span class="tk">agenda</span></div><div class="avg2" id="sTlAvg"></div></div>
  <button class="more glass" data-go="regras"><span>Suas regras de sono</span><span>→</span></button>
 </section>
 
@@ -646,7 +665,7 @@ async function load(){
  }
 }
 function setStatus(m,bad){$("tokMsg").textContent=m;$("tokMsg").style.color=bad?"#c2317a":"";$("ajFoot").textContent=bad?"":m}
-function slimDia(d){const s=d.sono||{};return{sono:s.horas,score:s.score,prof:s.profundo_min,leve:s.leve_min,rem:s.rem_min,acord:s.acordada_min,ini:s.inicio,fim:s.fim,hrv:d.hrv?.media_noite_ms,fc:d.fc_repouso,bb:d.body_battery?.ao_acordar}}
+function slimDia(d){const s=d.sono||{};return{sono:s.horas,score:s.score,prof:s.profundo_min,leve:s.leve_min,rem:s.rem_min,acord:s.acordada_min,ini:s.inicio,fim:s.fim,nec:s.necessidade_min,hrv:d.hrv?.media_noite_ms,fc:d.fc_repouso,bb:d.body_battery?.ao_acordar}}
 
 /* check-in v3 */
 function ckAll(){try{return JSON.parse(ls(CK)||"{}")||{}}catch(e){return{}}}
@@ -712,7 +731,7 @@ function renderDica(){
   tipI=(tipI+(dx>30?-1:1)+n)%n;renderDica()});})();
 
 
-/* anéis: de fora para dentro sono, passos, água, treino */
+/* anéis: de fora para dentro sono, passos, treino, água (água por último: é registrada à mão e costuma ficar sem marcar) */
 function ringsData(){
  const n=H?.noite||{},dia=(H?.data_ref===today?H?.dia:null)||{},meta=ROT?.meta_sono_h||8;
  const tPlan=Math.max(blocksFor(today).filter(b=>b[2]==="treino").length,workout(today)?1:0);
@@ -721,8 +740,8 @@ function ringsData(){
  return[
   {k:"Sono",c:"#8e7bff",p:n.sono_h!=null?n.sono_h/meta:0,v:n.sono_h!=null?hmTxt(n.sono_h)+"/"+meta+"h":"–"},
   {k:"Passos",c:"#ff5ea8",p:dia.passos!=null?dia.passos/pm:0,v:dia.passos!=null?num(dia.passos/1000)+"/"+num(pm/1000)+" mil":"–"},
-  {k:"Água",c:"#5b8cff",p:dia.agua_ml!=null?dia.agua_ml/am:0,v:dia.agua_ml!=null?num(dia.agua_ml/1000)+"/"+num(am/1000)+" L":"0/"+num(am/1000)+" L",ml:dia.agua_ml||0,meta:am},
-  {k:"Treino",c:"#a6c400",p:tPlan?tDone/tPlan:1,v:tPlan?tDone+"/"+tPlan:"descanso"}
+  {k:"Treino",c:"#a6c400",p:tPlan?tDone/tPlan:1,v:tPlan?tDone+"/"+tPlan:"descanso"},
+  {k:"Água",c:"#5b8cff",p:dia.agua_ml!=null?dia.agua_ml/am:0,v:dia.agua_ml!=null?num(dia.agua_ml/1000)+"/"+num(am/1000)+" L":"0/"+num(am/1000)+" L",ml:dia.agua_ml||0,meta:am}
  ];
 }
 function renderRings(){
@@ -730,10 +749,7 @@ function renderRings(){
  R.forEach((r,i)=>{const rad=59-i*15,c=2*Math.PI*rad,p=Math.max(0,Math.min(1,r.p));
   svg+=`<circle cx="66" cy="66" r="${rad}" fill="none" stroke="${r.c}" stroke-opacity=".16" stroke-width="11"/>`+(p>0?`<circle cx="66" cy="66" r="${rad}" fill="none" stroke="${r.c}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${(c*p).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 66 66)"/>`:"")});
  svg+="</svg>";
- // água: ritmo esperado entre 7h e 21h
- const a=R[2],m=nowMin(),f=Math.max(0,Math.min(1,(m-420)/(840))),exp=Math.round(a.meta*f/100)*100,falta=exp-a.ml;
- const nudge=falta>=250?`<div class="nudge"><span>Beber água</span><span>${num(falta/1000)} L atrás · registre no Garmin</span></div>`:"";
- $("hRings").innerHTML=`<div class="card glass rings">${svg}<div class="rleg">${R.map(r=>`<div class="${r.p>=1?"ok":""}" style="--c:${r.c}"><i></i><span>${r.k}</span><b>${r.p>=1&&r.k!=="Treino"?"✓ ":""}${r.v}</b></div>`).join("")}</div>${nudge}</div>`;
+ $("hRings").innerHTML=`<div class="card glass rings">${svg}<div class="rleg">${R.map(r=>`<div class="${r.p>=1?"ok":""}" style="--c:${r.c}"><i></i><span>${r.k}</span><b>${r.p>=1&&r.k!=="Treino"?"✓ ":""}${r.v}</b></div>`).join("")}</div></div>`;
 }
 /* telas */
 const SIG={verde:["Sinal verde","#3cc47c"],amarelo:["Sinal amarelo","#f2b500"],vermelho:["Sinal vermelho","#ff3d6e"]};
@@ -866,18 +882,24 @@ function renderSono(){
  const mean=bt.length?bt.reduce((a,b)=>a+b,0)/bt.length:0;
  const sd=bt.length>1?Math.sqrt(bt.reduce((a,b)=>a+(b-mean)**2,0)/bt.length):null;
  $("sRead").innerHTML=`<div class="glass"><b>${hmB(avg)}</b><span>Média</span></div><div class="glass ${debt<0?"hot":""}"><b>${ns.length?(debt>=0?"+":"−")+hmB(debt):"–"}</b><span>Dívida</span></div><div class="glass"><b>${sd!=null?"±"+Math.round(sd):"–"}<small>min</small></b><span>Constância</span></div>`;
- const mx=Math.max(10,meta+1,...ns.map(x=>x.sono)),pc=v=>Math.min(100,v/mx*100);
- $("sMetaH").textContent="meta "+meta+"h";
- $("sDebt").innerHTML=all.map(x=>`<div><span>${WD[wdOf(dayISO(-1,x.d))]}</span><div class="tr">${x.sono!=null?`<i class="${x.sono<meta-0.25?"short":""}" style="width:${pc(x.sono)}%"></i>`:""}<em style="left:${pc(meta)}%"></em></div><b>${hmTxt(x.sono)}</b></div>`).join("")||`<p class="empty">Sem noites ainda</p>`;
+ const mx=Math.max(10,meta+1,...ns.map(x=>x.sono),...all.map(x=>(x.nec||0)/60+0.5)),pc=v=>Math.min(100,v/mx*100);
+ const nec=x=>x.nec?x.nec/60:meta,okN=all.filter(x=>x.sono!=null&&x.sono>=nec(x)).length;
+ $("sMetaH").textContent=ns.length?okN+"/"+ns.length+" atendida":"";
+ $("sDebt").innerHTML=all.map(x=>`<div><span>${WD[wdOf(dayISO(-1,x.d))]}</span><div class="tr">${x.sono!=null?`<i class="${x.sono>=nec(x)?"met":""}" style="width:${pc(x.sono)}%"></i>`:""}<em style="left:${pc(nec(x))}%"></em></div><b>${hmTxt(x.sono)}</b></div>`).join("")||`<p class="empty">Sem noites ainda</p>`;
+ $("sNecAvg").innerHTML=ns.length?`<div><b>${hmTxt(avg)}</b><span>Duração média</span></div><div><b>${hmTxt(ns.reduce((a,x)=>a+nec(x),0)/ns.length)}</b><span>Necessidade média</span></div>`:"";
  const rows=all.filter(x=>x.ini).map(x=>{const mm=bedMin(x.ini),d=dayISO(-1,x.d);const g=(deitar(d)||[bed])[0];return{d,mm,g,df:mm-toMin(g)}});
  const sc=Math.max(120,...rows.map(r=>Math.abs(r.df)));
  $("sBed").innerHTML=rows.map(r=>{const f=Math.min(1,Math.abs(r.df)/sc).toFixed(3);return `<div><span>${WD[wdOf(r.d)]}</span><div class="tr"><i class="${r.df>DEITAR_TOL?"late":""}" style="${r.df>=0?"left":"right"}:calc(50% + 24px);width:max(6px,calc((50% - 24px) * ${f}))"></i><em>${fmtH(r.g)}</em></div><b>${fmtMin(r.mm)}</b></div>`}).join("")||`<p class="empty">Sem noites ainda</p>`;
- const wk=all.filter(x=>x.fim&&acordar(x.d)).map(x=>{const mm=wakeMin(x.fim),g=acordar(x.d)[0];return{d:x.d,mm,g,df:mm-toMin(g)}});
- const wsc=Math.max(120,...wk.map(r=>Math.abs(r.df))),wm=wk.length?wk.reduce((a,r)=>a+r.mm,0)/wk.length:0;
- const wsd=wk.length>1?Math.sqrt(wk.reduce((a,r)=>a+(r.mm-wm)**2,0)/wk.length):null;
- const wok=wk.filter(r=>Math.abs(r.df)<=ACORDAR_TOL).length;
- $("sWakeSd").textContent=wk.length?wok+"/"+wk.length+" no horário"+(wsd!=null?" · ±"+Math.round(wsd)+" min":""):"vs hora de acordar";
- $("sWake").innerHTML=wk.map(r=>{const f=Math.min(1,Math.abs(r.df)/wsc).toFixed(3);return `<div><span>${WD[wdOf(r.d)]}</span><div class="tr"><i class="${r.df>ACORDAR_TOL?"late":""}" style="${r.df>=0?"left":"right"}:calc(50% + 24px);width:max(6px,calc((50% - 24px) * ${f}))"></i><em>${fmtH(r.g)}</em></div><b>${fmtMin(r.mm)}</b></div>`}).join("")||`<p class="empty">Sem manhãs ainda</p>`;
+ const tn=all.filter(x=>x.ini&&x.fim).map(x=>{const a=bedMin(x.ini),b=a+Math.round((x.fim-x.ini)/6e4),g=acordar(x.d);return{d:x.d,a,b,g:g?toMin(g[0])+1440:null}});
+ if(tn.length){
+  let lo=Math.floor(Math.min(...tn.map(r=>r.a))/60)*60,hi=Math.ceil(Math.max(...tn.map(r=>Math.max(r.b,r.g||0)))/60)*60;if(hi-lo<480)hi=lo+480;
+  const st=hi-lo>12*60?180:120,X=m=>((m-lo)/(hi-lo)*100).toFixed(2)+"%",L=m=>`calc(42px + (100% - 42px) * ${((m-lo)/(hi-lo)).toFixed(4)})`;
+  const ma=tn.reduce((s,r)=>s+r.a,0)/tn.length,mb=tn.reduce((s,r)=>s+r.b,0)/tn.length;
+  const sdOf=(l,m)=>l.length>1?Math.round(Math.sqrt(l.reduce((s,v)=>s+(v-m)**2,0)/l.length)):null,sa=sdOf(tn.map(r=>r.a),ma),sb=sdOf(tn.map(r=>r.b),mb);
+  let ax="";for(let m=Math.ceil(lo/st)*st;m<=hi;m+=st)ax+=`<em style="left:${X(m)}">${fmtMin(m)}</em>`;
+  $("sTl").innerHTML=`<div class="ax"><span></span><div>${ax}</div></div><div class="rows"><i class="l1" style="left:${L(ma)}"></i><i class="l2" style="left:${L(mb)}"></i>`+tn.map(r=>`<div><span>${WD[wdOf(dayISO(-1,r.d))]}</span><div class="tr"><i style="left:${X(r.a)};width:${((r.b-r.a)/(hi-lo)*100).toFixed(2)}%"></i>${r.g?`<u style="left:${X(r.g)}"></u>`:""}</div></div>`).join("")+`</div>`;
+  $("sTlAvg").innerHTML=`<div><b>${fmtMin(ma)}</b><span>Hora de dormir média${sa!=null?" · ±"+sa+" min":""}</span></div><div><b>${fmtMin(mb)}</b><span>Hora de acordar média${sb!=null?" · ±"+sb+" min":""}</span></div>`;
+ }else{$("sTl").innerHTML=`<p class="empty">Sem noites ainda</p>`;$("sTlAvg").innerHTML=""}
  $("rList").innerHTML=(ROT?.regras_sono||[]).map(ruleHTML).join("")||`<p class="empty">Sem regras salvas</p>`;
 }
 function renderCorpo(){
@@ -906,7 +928,7 @@ function renderCorpo(){
 const DEITAR_TOL=30;
 /* acordar: mesma folga de 30 min em relação à hora de acordar da agenda do dia */
 const ACORDAR_TOL=30;
-const HB=[["deitar","Deitou no horário","#8e7bff"],["acordar","Acordou no horário","#f2a900"],["sono","Dormiu a meta","#b9b0ff"],["treino","Treinou","#9fbf00"],["agua","Bebeu a meta de água","#5b8cff"],["passos","Bateu os passos","#ff5ea8"],["check","Fez o check-in","#1d1b2e"]];
+const HB=[["deitar","Deitou no horário","#8e7bff"],["acordar","Acordou no horário","#f2a900"],["sono","Dormiu a meta","#b9b0ff"],["treino","Treinou","#9fbf00"],["passos","Bateu os passos","#ff5ea8"],["check","Fez o check-in","#1d1b2e"]];
 const HQ=[["humor","Humor"],["energia","Energia"],["estresse","Calma"],["foco","Foco"]];
 let hbTab="sem",hbOff=0;
 function hbDay(){const m={};(H?.habitos||[]).forEach(x=>m[x.d]=x);return m}
