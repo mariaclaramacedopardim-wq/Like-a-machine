@@ -392,6 +392,8 @@ textarea.field{min-height:96px;resize:vertical}
  <div class="card glass"><div class="nb" id="sDebt"></div><div class="nbk"><span style="--c:var(--lav)">bateu a meta</span><span style="--c:var(--pink)">abaixo</span><span style="--c:var(--ink)">meta</span></div></div>
  <div class="sh"><span class="mono ink">Hora em que dormiu</span><span class="mono">vs hora de deitar</span></div>
  <div class="card glass"><div class="bdk"><span></span><div><span>← antes</span><b>deitar</b><span>depois →</span></div><span></span></div><div class="bd" id="sBed"></div><p class="note" style="margin-top:12px">À direita: hora em que o relógio detectou o sono. No centro: hora planejada para ir para a cama.</p></div>
+ <div class="sh"><span class="mono ink">Hora em que acordou</span><span class="mono" id="sWakeSd">vs hora de acordar</span></div>
+ <div class="card glass"><div class="bdk"><span></span><div><span>← antes</span><b>acordar</b><span>depois →</span></div><span></span></div><div class="bd" id="sWake"></div><p class="note" style="margin-top:12px">À direita: hora em que o relógio registrou que você acordou. No centro: hora de acordar da agenda do dia. Até 30 min para mais ou para menos conta como no horário.</p></div>
  <button class="more glass" data-go="regras"><span>Suas regras de sono</span><span>→</span></button>
 </section>
 
@@ -607,6 +609,7 @@ function trainBlock(iso){const l=blocksFor(iso).filter(b=>b[2]==="treino"),w=wor
 function nameTxt(n){return String(n||"").replace(/\s*\+\s*/g," + ")}
 function nameLines(n){return esc(nameTxt(n)).replace(/ \+ /,"&nbsp;+<br>")}
 function deitar(iso){return [...blocksFor(iso)].reverse().find(b=>b[3]==="Deitar")}
+function acordar(iso){const l=blocksFor(iso);return l.find(b=>/^acordar/i.test(b[3]))||l[0]}
 
 async function load(){
  ROT=cacheGet("rotina");H=cacheGet("hoje");SEM=cacheGet("semana");AG=cacheGet("agenda");TR=cacheGet("treinos")||{};DI=cacheGet("diario")||{};EV=cacheGet("eventos")||[];
@@ -814,6 +817,7 @@ function renderCarga(){
  <div><span>Corrida na semana</span><b>${num(t.km_7)} km</b><i>média de ${num(t.km_sem_28)} km por semana no mês</i></div>`;
 }
 function nights(){return Object.keys(DI).sort().slice(-7).map(d=>Object.assign({d},DI[d]))}
+function wakeMin(ms){const d=new Date(ms);return d.getUTCHours()*60+d.getUTCMinutes()}
 function bedMin(ms){const d=new Date(ms);let m=d.getUTCHours()*60+d.getUTCMinutes();if(m<720)m+=1440;return m}
 /* regras de sono: o texto da regra vem do rotina.json; o detalhe é escolhido pela palavra-chave */
 const REGRA_D=[
@@ -868,6 +872,12 @@ function renderSono(){
  const rows=all.filter(x=>x.ini).map(x=>{const mm=bedMin(x.ini),d=dayISO(-1,x.d);const g=(deitar(d)||[bed])[0];return{d,mm,g,df:mm-toMin(g)}});
  const sc=Math.max(120,...rows.map(r=>Math.abs(r.df)));
  $("sBed").innerHTML=rows.map(r=>{const f=Math.min(1,Math.abs(r.df)/sc).toFixed(3);return `<div><span>${WD[wdOf(r.d)]}</span><div class="tr"><i class="${r.df>DEITAR_TOL?"late":""}" style="${r.df>=0?"left":"right"}:calc(50% + 24px);width:max(6px,calc((50% - 24px) * ${f}))"></i><em>${fmtH(r.g)}</em></div><b>${fmtMin(r.mm)}</b></div>`}).join("")||`<p class="empty">Sem noites ainda</p>`;
+ const wk=all.filter(x=>x.fim&&acordar(x.d)).map(x=>{const mm=wakeMin(x.fim),g=acordar(x.d)[0];return{d:x.d,mm,g,df:mm-toMin(g)}});
+ const wsc=Math.max(120,...wk.map(r=>Math.abs(r.df))),wm=wk.length?wk.reduce((a,r)=>a+r.mm,0)/wk.length:0;
+ const wsd=wk.length>1?Math.sqrt(wk.reduce((a,r)=>a+(r.mm-wm)**2,0)/wk.length):null;
+ const wok=wk.filter(r=>Math.abs(r.df)<=ACORDAR_TOL).length;
+ $("sWakeSd").textContent=wk.length?wok+"/"+wk.length+" no horário"+(wsd!=null?" · ±"+Math.round(wsd)+" min":""):"vs hora de acordar";
+ $("sWake").innerHTML=wk.map(r=>{const f=Math.min(1,Math.abs(r.df)/wsc).toFixed(3);return `<div><span>${WD[wdOf(r.d)]}</span><div class="tr"><i class="${r.df>ACORDAR_TOL?"late":""}" style="${r.df>=0?"left":"right"}:calc(50% + 24px);width:max(6px,calc((50% - 24px) * ${f}))"></i><em>${fmtH(r.g)}</em></div><b>${fmtMin(r.mm)}</b></div>`}).join("")||`<p class="empty">Sem manhãs ainda</p>`;
  $("rList").innerHTML=(ROT?.regras_sono||[]).map(ruleHTML).join("")||`<p class="empty">Sem regras salvas</p>`;
 }
 function renderCorpo(){
@@ -894,13 +904,16 @@ function renderCorpo(){
 /* hábitos */
 /* deitar conta como feito até 30 min antes ou depois do horário planejado */
 const DEITAR_TOL=30;
-const HB=[["deitar","Deitou no horário","#8e7bff"],["sono","Dormiu a meta","#b9b0ff"],["treino","Treinou","#9fbf00"],["agua","Bebeu a meta de água","#5b8cff"],["passos","Bateu os passos","#ff5ea8"],["check","Fez o check-in","#1d1b2e"]];
+/* acordar: mesma folga de 30 min em relação à hora de acordar da agenda do dia */
+const ACORDAR_TOL=30;
+const HB=[["deitar","Deitou no horário","#8e7bff"],["acordar","Acordou no horário","#f2a900"],["sono","Dormiu a meta","#b9b0ff"],["treino","Treinou","#9fbf00"],["agua","Bebeu a meta de água","#5b8cff"],["passos","Bateu os passos","#ff5ea8"],["check","Fez o check-in","#1d1b2e"]];
 const HQ=[["humor","Humor"],["energia","Energia"],["estresse","Calma"],["foco","Foco"]];
 let hbTab="sem",hbOff=0;
 function hbDay(){const m={};(H?.habitos||[]).forEach(x=>m[x.d]=x);return m}
 function hbState(k,d,M,ck){
  if(d>today)return"fut";const x=M[d],meta=ROT?.meta_sono_h||8;
  if(k==="deitar"){const n=M[dayISO(1,d)];if(d===today||!n||n.deitou==null)return d===today?"fut":"nd";let b=n.deitou;if(b<720)b+=1440;let mt=toMin((deitar(d)||["22:00"])[0]);if(mt<720)mt+=1440;return Math.abs(b-mt)<=DEITAR_TOL?"ok":"no"}
+ if(k==="acordar"){const a=M[d]?.acordou??(DI[d]?.fim!=null?wakeMin(DI[d].fim):null),g=acordar(d);if(a==null||!g)return d===today?"fut":"nd";return Math.abs(a-toMin(g[0]))<=ACORDAR_TOL?"ok":"no"}
  if(k==="check")return ck[d]?"ok":d===today?"fut":"no";
  if(!x)return"nd";
  if(k==="sono")return x.sono==null?"nd":x.sono>=meta-0.5?"ok":"no";
