@@ -713,13 +713,14 @@ const CAB_T=[["Uma coisa de cada vez","Quando a lista pesa, escolha só a próxi
 const FRASES=[["“Constância vence intensidade.”","Treino perdido não se repõe. O que conta é voltar amanhã.","Frase"],["“Feito é melhor que perfeito.”","O treino leve bem feito conta tanto quanto o pesado.","Frase"],["“Descanso também é treino.”","É no descanso que o corpo fica mais forte.","Frase"]];
 function tips(){
  const out=[],n=H?.noite||{};
+ if(H?.data_ref===today)(H.dicas_do_dia||[]).forEach(d=>out.push([d.titulo,d.texto,"Plano do dia"]));
  if(H?.sugestoes?.[0])out.push([H.sugestoes[0].titulo,H.sugestoes[0].texto+(H.semaforo_txt?" "+H.semaforo_txt:""),"Treino · Garmin"]);
  else if(H?.semaforo_txt)out.push([SIG[H.semaforo]?.[0]||"Sinal do dia",H.semaforo_txt,"Treino · Garmin"]);
  if(n.sono_h!=null&&n.sono_h<6.5)out.push(["Noite curta, dia gentil","Você dormiu "+hmTxt(n.sono_h)+". Hoje vale deitar 30 minutos mais cedo e não somar treino.","Sono · Garmin"]);
  const seed=+today.replace(/-/g,"");
  out.push(SONO_T[seed%SONO_T.length]);
  out.push(seed%4===0?FRASES[seed%FRASES.length]:CAB_T[seed%CAB_T.length]);
- return out.slice(0,3);
+ return out.slice(0,4);
 }
 let tipI=0;
 function renderDica(){
