@@ -196,7 +196,10 @@ body[data-sheet]:not([data-sheet=menu]) .bar{transform:translate(-50%,140%);poin
 .shead{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .x{font-size:24px;color:var(--soft);width:36px;height:36px;display:grid;place-items:center}
 .stitle{font-family:var(--f-disp);font-variation-settings:"wdth" 125;font-weight:850;font-size:26px;letter-spacing:-.035em;line-height:1}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.steps{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+.ckp{margin:0}
+.ckp button{font-size:13px}
+.ckm{font-size:12px;color:var(--soft);margin:-4px 0 0}
 .steps i{height:4px;border-radius:9px;background:rgba(29,27,46,.1)}.steps i.on{background:var(--pink)}
 .opt{border-radius:24px;padding:16px;display:grid;gap:3px;background:rgba(255,255,255,.75);border:1px solid #fff;width:100%}
 .opt strong{font-family:var(--f-disp);font-variation-settings:"wdth" 125;font-weight:850;font-size:24px;letter-spacing:-.03em;line-height:1}
@@ -298,6 +301,15 @@ textarea.field{min-height:96px;resize:vertical}
 .qsv text{font-family:var(--f-mono);font-size:9px;fill:var(--faint);text-transform:uppercase}
 .qsv line{stroke:rgba(29,27,46,.1);stroke-width:1;vector-effect:non-scaling-stroke}
 .qsv path{fill:none;stroke:rgba(29,27,46,.35);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.osc{display:grid;gap:14px;padding:12px 14px}
+.ohd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ohd em{font-style:normal;font-family:var(--f-mono);font-size:10px;color:var(--soft);text-transform:uppercase;letter-spacing:.03em}
+.osv{width:100%;height:auto;display:block;overflow:visible}
+.osv text{font-family:var(--f-mono);font-size:9px;fill:var(--faint);text-transform:uppercase}
+.osv line.g{stroke:rgba(29,27,46,.1);stroke-width:1;vector-effect:non-scaling-stroke}
+.oleg{display:flex;flex-wrap:wrap;gap:12px;font-family:var(--f-mono);font-size:9px;color:var(--soft);text-transform:uppercase}
+.oleg span{display:inline-flex;align-items:center;gap:5px}
+.oleg i{width:9px;height:9px;border-radius:50%;display:inline-block}
 .week .ok i{position:absolute;top:3px;right:4px;width:12px;height:12px;border-radius:50%;background:var(--ink);color:#fff;font-style:normal;font-size:8px;line-height:12px;text-align:center}
 .week .sel.ok i{background:var(--pinkfg)}
 .legenda{margin:6px 20px 0;font-size:11.5px;color:var(--soft);text-align:center}
@@ -369,7 +381,7 @@ textarea.field{min-height:96px;resize:vertical}
  <div class="read" id="hRead"></div>
  <div class="pair" id="hPair"></div>
  <div class="card glass dica" id="hDica"></div>
- <button class="ci" data-open="checkin"><strong id="ciTxt">Como foi seu dia?</strong><span id="ciChip">Responder</span></button>
+ <button class="ci" data-open="checkin"><strong id="ciTxt">Como você acordou?</strong><span id="ciChip">Responder</span></button>
  <div class="sh"><span class="mono ink">Linha do dia</span><span class="mono" id="hLDate"></span></div>
  <div class="card glass list" id="hLinha"></div>
 </section>
@@ -470,7 +482,8 @@ textarea.field{min-height:96px;resize:vertical}
 <div class="sheet" id="s-checkin" role="dialog" aria-label="Check-in">
  <div class="grab"></div>
  <div class="shead"><span class="mono" id="ckStep">1/3</span><span class="mono" id="ckDay"></span><button class="x" data-close aria-label="Fechar">×</button></div>
- <div class="steps"><i class="on"></i><i></i><i></i></div>
+ <div class="tabs glass ckp" id="ckPart"><button data-ckp="manha">Ao acordar</button><button data-ckp="noite">À noite</button></div>
+ <div class="steps" id="ckSteps"></div>
  <div id="ckBody" style="display:grid;gap:14px"></div>
  <div class="sfoot"><button id="ckBack">Pular</button><button class="btn" id="ckNext">Próximo →</button></div>
 </div>
@@ -668,43 +681,62 @@ async function load(){
 function setStatus(m,bad){$("tokMsg").textContent=m;$("tokMsg").style.color=bad?"#c2317a":"";$("ajFoot").textContent=bad?"":m}
 function slimDia(d){const s=d.sono||{};return{sono:s.horas,score:s.score,prof:s.profundo_min,leve:s.leve_min,rem:s.rem_min,acord:s.acordada_min,ini:s.inicio,fim:s.fim,nec:s.necessidade_min,hrv:d.hrv?.media_noite_ms,fc:d.fc_repouso,bb:d.body_battery?.ao_acordar}}
 
-/* check-in v3 */
+/* check-in v4: dois por dia, ao acordar (manha) e à noite (noite).
+   Formato: {v:4, manha:{...,salvo}, noite:{...,salvo}}. Um registro antigo (v3, um por dia) conta como noite. */
 function ckAll(){try{return JSON.parse(ls(CK)||"{}")||{}}catch(e){return{}}}
 function ckSave(all){ls(CK,JSON.stringify(all))}
+function ckPart(r,p){if(!r||typeof r!=="object")return null;if(r.v>=4)return r[p]||null;return p==="noite"?r:null}
+function ckHas(r){return !!(ckPart(r,"manha")||ckPart(r,"noite"))}
+/* gráfico geral: média de manhã e noite; sem noite, vale a manhã */
+function ckVal(r,k){const l=["manha","noite"].map(p=>ckPart(r,p)?.[k]).filter(v=>typeof v==="number");return l.length?l.reduce((a,b)=>a+b,0)/l.length:null}
+function ckNow(){return nowMin()<14*60?"manha":"noite"}
 const Q1=[["sono","Como você dormiu?","mal","muito bem"],["energia","Energia","sem energia","cheia"],["humor","Humor","pra baixo","bem"],["estresse","Estresse","muito alto","tranquila"],["foco","Foco","dispersa","focada"],["libido","Libido","baixa","alta"]];
 const Q2=[["comida","Comida hoje","difícil","em paz"],["vontades","Vontades","muito fortes","tranquilas"]];
 const Q2T=[["horarios","Nos horários?",["não","em parte","sim"]],["emocao","Por emoção?",["sim","um pouco","não"]]];
 const PESOU={Corpo:["Dormi pouco","Treino puxado","Muito tempo sem comer","Dor ou desconforto","Calor"],Rotina:["Hospital longo","Prova ou entrega","Dia sem pausa","Trajeto cansativo","Saiu do planejado"],Cabeça:["Preocupação","Sobrecarga","Tristeza","Irritação","Tédio","Cobrança comigo"],Pessoas:["Sozinha","Conflito","Evento social","Saudade"],Hora:["Noite","Fim de semana","Tela até tarde"]};
-const ck={day:null,step:0,d:{}};
-function ckOpen(day){ck.day=day||today;ck.step=0;ck.d=Object.assign({v:3,pesou:[]},ckAll()[ck.day]||{});if(!Array.isArray(ck.d.pesou))ck.d.pesou=[];openSheet("checkin");ckRender()}
+const ck={day:null,part:"manha",step:0,d:{},dr:{},mexeu:{}};
+function ckDraft(p){const x=Object.assign({},ckPart(ckAll()[ck.day],p)||{});delete x.v;if(!Array.isArray(x.pesou))x.pesou=[];return x}
+function ckOpen(day,part){ck.day=day||today;ck.part=part||(ck.day===today?ckNow():"noite");ck.step=0;ck.dr={manha:ckDraft("manha"),noite:ckDraft("noite")};ck.mexeu={};ck.d=ck.dr[ck.part];openSheet("checkin");ckRender()}
+function ckN(){return ck.part==="manha"?1:3}
+/* à noite, "Como você dormiu?" só aparece se a manhã não respondeu */
+function ckQ1(){const m=ck.dr.manha;return ck.part==="noite"&&typeof m.sono==="number"?Q1.filter(q=>q[0]!=="sono"):Q1}
 function scaleHTML(k,l,a,b){return `<div class="scale"><span>${l}</span><div class="opts">${[0,1,2,3,4,5].map(n=>`<button data-k="${k}" data-v="${n}" class="${ck.d[k]===n?"on":""}">${n}</button>`).join("")}</div><p class="ends"><span>${a}</span><span>${b}</span></p></div>`}
 function txtHTML(k,l,opts,cls){return `<div class="scale ${cls||""}"><span>${l}</span><div class="opts txt">${opts.map((o,i)=>`<button data-k="${k}" data-v="${i}" class="${ck.d[k]===i?"on":""}">${o}</button>`).join("")}</div></div>`}
 function ckRender(){
- const s=ck.step;$("ckStep").textContent=(s+1)+"/3";$("ckDay").textContent=ck.day===today?"hoje":WD[wdOf(ck.day)]+" "+dShort(ck.day);
- document.querySelectorAll("#s-checkin .steps i").forEach((e,i)=>e.classList.toggle("on",i<=s));
+ const s=ck.step,n=ckN();$("ckStep").textContent=n>1?(s+1)+"/"+n:"1 passo";$("ckDay").textContent=ck.day===today?"hoje":WD[wdOf(ck.day)]+" "+dShort(ck.day);
+ document.querySelectorAll("[data-ckp]").forEach(b=>b.classList.toggle("on",b.dataset.ckp===ck.part));
+ $("ckSteps").innerHTML=n>1?[...Array(n)].map((_,i)=>`<i class="${i<=s?"on":""}"></i>`).join(""):"";
  let h="";
- if(s===0)h=`<div class="stitle">Você</div>`+Q1.map(q=>scaleHTML(...q)).join("");
+ if(s===0)h=`<div class="stitle">${ck.part==="manha"?"Como você acordou":"Como você está agora"}</div>`+(ck.part==="manha"?`<p class="ckm">Leva um minuto. À noite tem a segunda parte.</p>`:"")+ckQ1().map(q=>scaleHTML(...q)).join("");
  if(s===1){h=`<div class="stitle">Comida</div>`+Q2.map(q=>scaleHTML(...q)).join("")+Q2T.map(q=>txtHTML(...q)).join("");
   const left=(ck.d.comida!=null&&ck.d.comida<=2)||(ck.d.vontades!=null&&ck.d.vontades<=2)||ck.d.horarios===0||ck.d.emocao===0;
   if(left)h+=txtHTML("retomei","Já retomei?",["ainda não","sim"],"cond");else delete ck.d.retomei}
  if(s===2)h=`<div class="stitle">Hoje pesou</div>`+Object.entries(PESOU).map(([g,arr])=>`<div class="grp"><span class="mono">${g}</span><div class="chips">${arr.map(c=>`<button data-chip="${esc(c)}" class="${ck.d.pesou.includes(c)?"on":""}">${c}</button>`).join("")}</div></div>`).join("")+
   `<div class="chips"><button data-chip="Nada pesou" class="${ck.d.pesou.includes("Nada pesou")?"on":""}">Nada pesou</button></div>`;
  $("ckBody").innerHTML=h;
- $("ckBack").textContent=s?"Voltar":"Pular";
- $("ckNext").textContent=s===2?"Salvar":"Próximo →";
+ $("ckBack").textContent=s?"Voltar":n>1?"Pular":"";
+ $("ckNext").textContent=s===n-1?"Salvar":"Próximo →";
 }
+$("ckPart").addEventListener("click",e=>{const b=e.target.closest("[data-ckp]");if(!b||b.dataset.ckp===ck.part)return;ck.part=b.dataset.ckp;ck.d=ck.dr[ck.part];ck.step=0;ckRender();$("s-checkin").scrollTop=0});
 $("ckBody").addEventListener("click",e=>{
- const b=e.target.closest("button");if(!b)return;
+ const b=e.target.closest("button");if(!b)return;ck.mexeu[ck.part]=1;
  if(b.dataset.k){const k=b.dataset.k,v=+b.dataset.v;ck.d[k]=ck.d[k]===v?undefined:v;const pos=$("s-checkin").scrollTop;ckRender();$("s-checkin").scrollTop=pos;return}
  if(b.dataset.chip){const c=b.dataset.chip;let p=ck.d.pesou;
   if(c==="Nada pesou")p=p.includes(c)?[]:[c];else{p=p.filter(x=>x!=="Nada pesou");p=p.includes(c)?p.filter(x=>x!==c):[...p,c]}
   ck.d.pesou=p;document.querySelectorAll("#ckBody [data-chip]").forEach(x=>x.classList.toggle("on",p.includes(x.dataset.chip)))}
 });
-$("ckBack").addEventListener("click",()=>{ck.step=ck.step===0?1:ck.step-1;ckRender();$("s-checkin").scrollTop=0});
+$("ckBack").addEventListener("click",()=>{if(ckN()===1)return;ck.step=ck.step===0?1:ck.step-1;ckRender();$("s-checkin").scrollTop=0});
 $("ckNext").addEventListener("click",()=>{
- if(ck.step<2){ck.step++;ckRender();$("s-checkin").scrollTop=0;return}
- const all=ckAll(),d={};Object.entries(ck.d).forEach(([k,v])=>{if(v!==undefined)d[k]=v});d.v=3;d.salvo=new Date().toISOString();all[ck.day]=d;ckSave(all);
- closeSheets();toast("Check-in salvo");renderAll();
+ if(ck.step<ckN()-1){ck.step++;ckRender();$("s-checkin").scrollTop=0;return}
+ const all=ckAll();let r=all[ck.day];
+ if(r&&!(r.v>=4))r={noite:r};r=Object.assign({},r||{});r.v=4;
+ ck.mexeu[ck.part]=1;
+ ["manha","noite"].forEach(p=>{if(!ck.mexeu[p])return;const d={};Object.entries(ck.dr[p]).forEach(([k,v])=>{if(v!==undefined&&k!=="v")d[k]=v});
+  if(p==="manha")["comida","vontades","horarios","emocao","retomei"].forEach(k=>delete d[k]);
+  if(p==="manha"&&!d.pesou?.length)delete d.pesou;
+  d.salvo=new Date().toISOString();r[p]=d});
+ all[ck.day]=r;ckSave(all);
+ closeSheets();toast(ck.part==="manha"?"Check-in da manhã salvo":"Check-in da noite salvo");renderAll();
 });
 
 /* dicas */
@@ -800,8 +832,9 @@ function renderHoje(){
  renderDica();
  const lb=blocksFor(today),lm=nowMin();$("hLDate").textContent=WD[wdOf(today)]+" "+dShort(today);
  $("hLinha").innerHTML=lb.length?lb.map(b=>{const a=toMin(b[0]),z=b[1]?toMin(b[1]):a+1;const st=z<=lm?"dim":(a<=lm&&z>lm?"cur":"");return `<div class="${st}"><span>${esc(b[3])}</span><b>${fmtH(b[0])}${b[1]?"–"+fmtH(b[1]):""}</b></div>`}).join(""):`<p class="empty">Sem agenda</p>`;
- const done=!!ckAll()[today];
- $("ciTxt").textContent=done?"Check-in feito":"Como foi seu dia?";$("ciChip").textContent=done?"Editar":"Responder";$("mCi").textContent=done?"Editar respostas":"Responder";
+ const cr=ckAll()[today],cp=ckNow(),done=!!ckPart(cr,cp),mOk=!!ckPart(cr,"manha");
+ $("ciTxt").textContent=cp==="manha"?(done?"Check-in da manhã feito":"Como você acordou?"):(done?"Check-in do dia feito":mOk?"Como terminou seu dia?":"Como foi seu dia?");
+ $("ciChip").textContent=done?"Editar":"Responder";$("mCi").textContent=done?"Editar respostas":cp==="manha"?"Ao acordar":"À noite";
 }
 function renderLinha(){
  $("lDate").textContent=WD[wdOf(today)]+" "+dShort(today);
@@ -940,7 +973,7 @@ function hbState(k,d,M,ck){
  if(d>today)return"fut";const x=M[d],meta=ROT?.meta_sono_h||8;
  if(k==="deitar"){const n=M[dayISO(1,d)];if(d===today||!n||n.deitou==null)return d===today?"fut":"nd";let b=n.deitou;if(b<720)b+=1440;let mt=toMin((deitar(d)||["22:00"])[0]);if(mt<720)mt+=1440;return Math.abs(b-mt)<=DEITAR_TOL?"ok":"no"}
  if(k==="acordar"){const a=M[d]?.acordou??(DI[d]?.fim!=null?wakeMin(DI[d].fim):null),g=acordar(d);if(a==null||!g)return d===today?"fut":"nd";return Math.abs(a-toMin(g[0]))<=ACORDAR_TOL?"ok":"no"}
- if(k==="check")return ck[d]?"ok":d===today?"fut":"no";
+ if(k==="check")return ckHas(ck[d])?"ok":d===today?"fut":"no";
  if(!x)return"nd";
  if(k==="sono")return x.sono==null?"nd":x.sono>=meta-0.5?"ok":"no";
  if(k==="treino"){const n=d===today?Math.max(x.treinos||0,H?.dia?.treinos?.length||0):x.treinos||0;return n?"ok":workout(d)?(d===today?"fut":"no"):"rest"}
@@ -950,13 +983,34 @@ function hbState(k,d,M,ck){
 function qLvl(v){return v==null?null:v>=4?0:v>=3?1:2}
 function qChart(days,k,ck){
  const W=320,L=44,Hh=56,n=days.length,x=i=>L+(n===1?(W-L)/2:6+i*(W-L-12)/(n-1)),y=l=>8+l*20,C=["#8e7bff","#ffb300","#ff5ea8"];
- const pts=days.map((d,i)=>{const l=qLvl(ck[d]?.[k]);return l==null?null:[x(i),y(l),l]});
+ const pts=days.map((d,i)=>{const l=qLvl(ckVal(ck[d],k));return l==null?null:[x(i),y(l),l]});
  let path="",pen=false;pts.forEach(p=>{if(!p){pen=false;return}path+=(pen?"L":"M")+p[0].toFixed(1)+" "+p[1];pen=true});
  return `<svg viewBox="0 0 ${W} ${Hh}" class="qsv">${["bom","médio","ruim"].map((t,l)=>`<text x="0" y="${y(l)+3}">${t}</text><line x1="${L}" x2="${W}" y1="${y(l)}" y2="${y(l)}"/>`).join("")}${path?`<path d="${path}"/>`:""}${pts.filter(Boolean).map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1]}" r="${n>10?3.2:5}" fill="${C[p[2]]}"/>`).join("")}</svg>`}
 function qBlock(days,ck){
- const has=days.some(d=>ck[d]);
- return `<div class="sh"><span class="mono ink">Como você se sentiu</span><span class="mono">check-in</span></div>
- <div class="card glass qual">${has?HQ.map(([k,l])=>`<div class="qr"><span class="ql">${l}</span>${qChart(days,k,ck)}</div>`).join(""):`<p class="empty">Faça o check-in para ver seu humor, energia, calma e foco aqui.</p>`}</div>`}
+ const has=days.some(d=>ckHas(ck[d]));
+ return `<div class="sh"><span class="mono ink">Como você se sentiu</span><span class="mono">média manhã e noite</span></div>
+ <div class="card glass qual">${has?HQ.map(([k,l])=>`<div class="qr"><span class="ql">${l}</span>${qChart(days,k,ck)}</div>`).join(""):`<p class="empty">Faça o check-in para ver seu humor, energia, calma e foco aqui.</p>`}</div>`+oBlock(days,ck)}
+/* do acordar à noite: quanto cada escala mudou no mesmo dia */
+const OC={sobe:"#8e7bff",desce:"#ff5ea8",igual:"#9a95ad"};
+function oChart(days,k,ck){
+ const W=320,L=22,Hh=74,n=days.length,x=i=>L+(n===1?(W-L)/2:8+i*(W-L-16)/(n-1)),y=v=>8+(5-v)*11.6,r=n>10?3:4.5;
+ let g=[0,5].map(v=>`<text x="0" y="${y(v)+3}">${v}</text><line class="g" x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/>`).join("");
+ if(n<=10)g+=days.map((d,i)=>`<text x="${x(i).toFixed(1)}" y="${Hh+2}" text-anchor="middle">${WD[wdOf(d)].slice(0,1)}</text>`).join("");
+ const m=days.map((d,i)=>{const a=ckPart(ck[d],"manha")?.[k],b=ckPart(ck[d],"noite")?.[k],xi=x(i).toFixed(1);
+  const A=typeof a==="number",B=typeof b==="number";if(!A&&!B)return"";
+  if(A&&B){const c=b>a?OC.sobe:b<a?OC.desce:OC.igual;return `<line x1="${xi}" x2="${xi}" y1="${y(a)}" y2="${y(b)}" stroke="${c}" stroke-width="3" stroke-linecap="round"/><circle cx="${xi}" cy="${y(a)}" r="${r}" fill="#fff" stroke="${c}" stroke-width="2"/><circle cx="${xi}" cy="${y(b)}" r="${r}" fill="${c}"/>`}
+  const v=A?a:b;return `<circle cx="${xi}" cy="${y(v)}" r="${r-1}" fill="${A?"#fff":"rgba(29,27,46,.25)"}" stroke="rgba(29,27,46,.25)" stroke-width="1.5"/>`}).join("");
+ return `<svg viewBox="0 0 ${W} ${Hh+4}" class="osv">${g}${m}</svg>`}
+function oResumo(days,k,ck){
+ const l=days.map(d=>{const a=ckPart(ck[d],"manha")?.[k],b=ckPart(ck[d],"noite")?.[k];return typeof a==="number"&&typeof b==="number"?b-a:null}).filter(v=>v!=null);
+ if(!l.length)return"";const md=l.reduce((a,b)=>a+Math.abs(b),0)/l.length,mx=l.reduce((a,b)=>Math.abs(b)>Math.abs(a)?b:a,0);
+ return "muda "+num(md)+" em média · maior "+(mx>0?"+":"")+mx}
+function oBlock(days,ck){
+ const both=days.filter(d=>ckPart(ck[d],"manha")&&ckPart(ck[d],"noite")).length;
+ return `<div class="sh"><span class="mono ink">Do acordar à noite</span><span class="mono">${both?both+(both>1?" dias":" dia")+" com os dois":"manhã → noite"}</span></div>
+ <div class="card glass osc">${both?HQ.map(([k,l])=>`<div class="qr"><div class="ohd"><span class="ql">${l}</span><em>${oResumo(days,k,ck)}</em></div>${oChart(days,k,ck)}</div>`).join("")+
+ `<div class="oleg"><span><i style="border:2px solid ${OC.sobe};background:#fff"></i>manhã</span><span><i style="background:${OC.sobe}"></i>noite melhor</span><span><i style="background:${OC.desce}"></i>noite pior</span><span><i style="background:${OC.igual}"></i>igual</span></div>`
+ :`<p class="empty">Responda ao acordar e à noite no mesmo dia para ver aqui quanto ele mudou.</p>`}</div>`}
 function renderHabitos(){
  const M=hbDay(),ck=ckAll();
  document.querySelectorAll("[data-htab]").forEach(b=>b.classList.toggle("on",b.dataset.htab===hbTab));
@@ -1050,7 +1104,7 @@ $("akDel").addEventListener("click",()=>{ls(AK,null);$("akMsg").textContent="Cha
 /* ajustes */
 $("tokSave").addEventListener("click",()=>{const v=$("tokIn").value.replace(/\s+/g,"");if(!v)return;ls(TK,v);$("tokIn").value="";if(ls(TK)!==v){setStatus("Este navegador não deixou salvar o token. Saia do modo privado e tente de novo.",true);return}setStatus("Conectando…");closeSheets();load()});
 $("tokDel").addEventListener("click",()=>{ls(TK,null);$("tokMsg").textContent="Token apagado deste aparelho."});
-function backupText(){return JSON.stringify({app:"like-a-machine",v:3,checkins:ckAll()})}
+function backupText(){return JSON.stringify({app:"like-a-machine",v:4,checkins:ckAll()})}
 $("bkCopy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(backupText());toast("Backup copiado")}catch(e){$("bkIn").value=backupText();$("bkIn").select();toast("Copie o texto do campo")}});
 $("bkDown").addEventListener("click",()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([backupText()],{type:"application/json"}));a.download="like-a-machine-backup-"+today+".json";a.click()});
 $("bkRest").addEventListener("click",()=>{try{const o=JSON.parse($("bkIn").value);const c=o.checkins||o;if(!c||typeof c!=="object")throw 0;ckSave(Object.assign(ckAll(),c));$("bkIn").value="";toast("Backup restaurado");renderAll()}catch(e){toast("Backup inválido")}});
