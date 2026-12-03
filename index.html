@@ -551,7 +551,8 @@ async function gh(path,raw){
  if(!r.ok)throw Object.assign(new Error("http "+r.status),{status:r.status});
  return raw?r.text():r.json();
 }
-function blocksFor(iso){return ROT?.dias?.[String(wdOf(iso))]||[]}
+/* rotina.json: "datas" (dia específico, ex.: treino trocado de dia) vale mais que a semana padrão em "dias" */
+function blocksFor(iso){return ROT?.datas?.[iso]||ROT?.dias?.[String(wdOf(iso))]||[]}
 function workoutFile(iso){
  if(!AG)return "";
  if(AG.datas&&Object.prototype.hasOwnProperty.call(AG.datas,iso))return AG.datas[iso]||"";
