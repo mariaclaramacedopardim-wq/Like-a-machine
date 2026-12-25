@@ -591,8 +591,12 @@ async function gh(path,raw){
  if(!r.ok)throw Object.assign(new Error("http "+r.status),{status:r.status});
  return raw?r.text():r.json();
 }
+/* rotina.json "pausa": agenda fixa suspensa (ex.: férias em casa). Liga com ativa:true, vale de "desde" até "ate" (sem "ate" = até desligar)
+   e põe no lugar de "dias"/"datas" só o dia leve de "pausa.dia" (âncoras de sono). Para reativar a agenda: ativa:false. */
+function pausaInfo(iso){const p=ROT?.pausa;if(!p||!p.ativa)return null;if(p.desde&&iso<String(p.desde))return null;if(p.ate&&iso>String(p.ate))return null;return p}
 /* rotina.json: "datas" (dia específico, ex.: treino trocado de dia) vale mais que a semana padrão em "dias" */
 function blocksFor(iso){
+ const pz=pausaInfo(iso);if(pz)return pz.dia||[];
  const f=faseInfo(iso),l=ROT?.datas?.[iso]||(f&&FA.dias?.[String(wdOf(iso))])||ROT?.dias?.[String(wdOf(iso))]||[];
  if(!f)return l;
  const w=faseWorkout(iso);return l.map(b=>b[2]==="treino"?[b[0],b[1],b[2],w?w.name:"Descanso"]:b)}
@@ -858,6 +862,7 @@ function renderHoje(){
  renderDica();
  const lb=blocksFor(today),lm=nowMin();$("hLDate").textContent=WD[wdOf(today)]+" "+dShort(today);
  $("hLinha").innerHTML=lb.length?lb.map(b=>{const a=toMin(b[0]),z=b[1]?toMin(b[1]):a+1;const st=z<=lm?"dim":(a<=lm&&z>lm?"cur":"");return `<div class="${st}"><span>${esc(b[3])}</span><b>${fmtH(b[0])}${b[1]?"–"+fmtH(b[1]):""}</b></div>`}).join(""):`<p class="empty">Sem agenda</p>`;
+ if(pausaInfo(today))$("hLinha").insertAdjacentHTML("afterbegin",`<p class="empty">${esc(pausaInfo(today).titulo||"Agenda fixa pausada")}</p>`);
  const done=!!ckAll()[today];
  $("ciTxt").textContent=done?"Check-in feito":"Como foi seu dia?";$("ciChip").textContent=done?"Editar":"Responder";$("mCi").textContent=done?"Editar respostas":"Responder";
 }
@@ -865,6 +870,7 @@ function renderLinha(){
  $("lDate").textContent=WD[wdOf(today)]+" "+dShort(today);
  const bl=blocksFor(today),m=nowMin();
  $("lList").innerHTML=bl.length?bl.map(b=>{const a=toMin(b[0]),z=b[1]?toMin(b[1]):a+1;const st=z<=m?"dim":(a<=m&&z>m?"cur":"");return `<div class="${st}"><span>${esc(b[3])}</span><b>${fmtH(b[0])}${b[1]?"–"+fmtH(b[1]):""}</b></div>`}).join(""):`<p class="empty">Sem agenda</p>`;
+ if(pausaInfo(today))$("lList").insertAdjacentHTML("afterbegin",`<p class="empty">${esc(pausaInfo(today).titulo||"Agenda fixa pausada")}</p>`);
 }
 let tSel=null;
 function weekStart(){const w=wdOf(today);return dayISO(-((w+6)%7))}
@@ -904,7 +910,8 @@ const REGRA_D=[
  [/cochilo/i,"cochilo",["Coloque alarme de 20 minutos","Prefira o começo da tarde, antes das 15h","Se o cochilo atrapalhar a noite, pule"],"Cochilos curtos reduzem a sonolência com menos chance de acordar grogue e de roubar sono da noite."],
  [/tela/i,"telas",["Deixe o celular carregando longe da cama","Programe o modo Sono para o início desse intervalo","Troque por banho, alongamento leve, leitura em papel ou separar as coisas de amanhã"],"A tela prende a atenção e a luz perto do rosto pode atrasar o sono. Um intervalo fixo vira sinal de desligar."],
  [/quarto/i,"quarto",["Escuro: cortina fechada, luzes de aparelhos cobertas ou máscara","Fresco: ar-condicionado ou ventilador, roupa e lençol leves","Silencioso: protetor auricular ou ruído constante, sem atrapalhar o alarme"],"O corpo precisa baixar a temperatura para dormir, e luz e barulho fragmentam o sono."]];
-function byTime(get){const g={};[1,2,3,4,5,6,0].forEach(i=>{const t=get(ROT?.dias?.[String(i)]||[]);if(t!=null)(g[t]=g[t]||[]).push(WD[i])});return Object.entries(g).map(([t,d])=>d.join(", ")+" · "+t)}
+function byTime(get){const pz=pausaInfo(today);if(pz){const t=get(pz.dia||[]);return t!=null?["todos os dias · "+t]:[]}
+ const g={};[1,2,3,4,5,6,0].forEach(i=>{const t=get(ROT?.dias?.[String(i)]||[]);if(t!=null)(g[t]=g[t]||[]).push(WD[i])});return Object.entries(g).map(([t,d])=>d.join(", ")+" · "+t)}
 function ruleWhen(k){
  const bedOf=l=>[...l].reverse().find(b=>b[3]==="Deitar")?.[0];
  if(k==="acordar")return byTime(l=>l[0]?fmtH(l[0][0]):null);
@@ -1106,6 +1113,7 @@ function pqCtx(){
   alt?`Fora do normal: ${alt}.`:"",md.sono_7!=null?`Média 7 dias: sono ${hmTxt(md.sono_7)}, HRV ${Math.round(md.hrv_7)} ms, FC ${Math.round(md.fc_7)}.`:"",
   faseInfo(today)?`Fase atual: ${FA.titulo}, semana ${faseInfo(today).sem} (início ${dShort(FA.inicio)}). ${faseInfo(today).e?.resumo||""} ${FA.aviso||""} Nesta fase, ignore carga e Training Status e compare sono, HRV e FC com as semanas da fase.`:"",
   `Treino de hoje: ${w?w.name+(w.description?" ("+w.description+")":""):"descanso"}.`,cur?`Agora: ${cur[3]}.`:"",
+  pausaInfo(today)?`Agenda fixa pausada: ${pausaInfo(today).motivo||"sem rotina fixa"}. Não cite horários de aula, hospital ou trajetos.`:"",
   bl.length?`Agenda: ${bl.map(b=>fmtH(b[0])+" "+b[3]).join("; ")}.`:"",`Deitar recomendado: ${fmtMin(sleepRec(today).rec)} (agenda ${fmtH(dep?dep[0]:"22:00")}).`].filter(Boolean).join("\n")}
 function mdLite(t){return esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").split(/\n{2,}/).map(p=>{const ls_=p.split("\n");if(ls_.every(l=>/^\s*([-•*]|\d+\.)\s/.test(l)))return "<ul>"+ls_.map(l=>"<li>"+l.replace(/^\s*([-•*]|\d+\.)\s/,"")+"</li>").join("")+"</ul>";return "<p>"+p.replace(/\n/g,"<br>")+"</p>"}).join("")}
 function pqRender(extra){$("pqAns").innerHTML=PH.map(m=>m.role==="user"?`<div class="q">${esc(m.show)}</div>`:`<div class="a">${mdLite(m.content)}</div>`).join("")+(extra||"")}
