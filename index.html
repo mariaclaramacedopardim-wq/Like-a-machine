@@ -350,6 +350,34 @@ textarea.field{min-height:96px;resize:vertical}
 .card.list>div,.card.eff>div{border-bottom-color:rgba(29,27,46,.14)}
 .card.dica,.card.tip{background:none;border:0;border-radius:0;-webkit-backdrop-filter:none;backdrop-filter:none;margin:18px 20px 0;padding:2px 0 2px 14px;border-left:3px solid var(--pink)}
 .more.glass{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border:1.5px solid rgba(29,27,46,.8);border-radius:999px;padding:11px 18px;margin:12px 16px 0;width:calc(100% - 32px)}
+/* fase e planejamento */
+.fbar{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;font:inherit;text-transform:inherit;letter-spacing:inherit;color:inherit}
+.zones span small{display:block;font-size:10px;color:var(--soft);margin-top:2px}
+.zones span{text-align:right}
+.fnote{grid-column:1/-1;margin:0;line-height:1.4}
+#tZones>div{grid-template-columns:44px 56px minmax(0,1fr)}
+.pav{margin:10px 20px 0;line-height:1.4}
+.pbt{display:flex;flex-wrap:wrap;gap:8px}
+.pbt button{border:1.5px solid rgba(31,6,20,.55);border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:600}
+.pesc{display:grid;gap:10px}
+.pesc .chips button.on{background:var(--ink);color:#fff}
+.tline{padding:4px 14px}
+.mk{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;padding:13px 0;border-bottom:1px solid var(--rule)}
+.mk:last-child{border-bottom:0}
+.mk.past{opacity:.5}
+.mh{display:grid;align-content:start;gap:3px}
+.mh b small{font-size:11px;font-variation-settings:normal;font-weight:700}
+#pRange{white-space:nowrap}
+.pint{font-size:12.5px;line-height:1.4;border-top:1px solid rgba(31,6,20,.2);padding-top:8px;margin:0}
+.pint b{display:block;font-family:var(--f-mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;opacity:.75;margin-bottom:2px}
+.mh b{white-space:nowrap;font-family:var(--f-disp);font-variation-settings:"wdth" 125;font-weight:850;font-size:17px;line-height:1}
+.mh span{font-family:var(--f-mono);font-size:10.5px;color:var(--soft)}
+.mh em{font-style:normal;font-family:var(--f-mono);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;background:var(--lime);border-radius:999px;padding:3px 7px;justify-self:start}
+.mk.cur .mh b{color:var(--pinkdeep)}
+.mb{display:grid;gap:7px}
+.mb h4{margin:0;font-family:var(--f-disp);font-weight:700;font-size:16px;letter-spacing:-.01em}
+.mb .mono{font-size:9.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--faint)}
+.how.no li::before{background:var(--ink);border-radius:2px;width:7px;height:2px;top:.6em}
 </style>
 </head>
 <body>
@@ -374,6 +402,17 @@ textarea.field{min-height:96px;resize:vertical}
  <div class="card glass list" id="hLinha"></div>
 </section>
 
+<section class="view" id="v-plano">
+ <button class="back" data-go="hoje">‹ Hoje</button>
+ <div class="chead"><span class="ctitle wide">Planejamento</span><span class="mono" id="pRange"></span></div>
+ <div id="pNow"></div>
+ <p class="note pav" id="pAviso"></p>
+ <div id="pEsc"></div>
+ <div class="sh"><span class="mono ink">Linha do tempo</span><span class="mono">semanas</span></div>
+ <div class="card glass tline" id="pLinha"></div>
+ <div id="pSec"></div>
+</section>
+
 <section class="view" id="v-linha">
  <button class="back" data-go="hoje">‹ Hoje</button>
  <div class="chead"><span class="ctitle wide">Linha do dia</span><span class="mono" id="lDate"></span></div>
@@ -390,9 +429,9 @@ textarea.field{min-height:96px;resize:vertical}
  </div>
  <div id="tZonas" hidden>
   <div class="card glass zones" id="tZones"></div>
-  <div class="sh"><span class="mono ink">Carga</span></div>
+  <div class="sh" id="tCargaH"><span class="mono ink">Carga</span></div>
   <div class="read r3" id="tCarga"></div>
- <button class="more glass" data-go="carga"><span>Horário e intensidade que funcionam</span><span>→</span></button>
+ <button class="more glass" id="tCargaMore" data-go="carga"><span>Horário e intensidade que funcionam</span><span>→</span></button>
  </div>
 </section>
 
@@ -457,6 +496,7 @@ textarea.field{min-height:96px;resize:vertical}
  <div class="grab"></div>
  <button class="opt inv" data-open="checkin"><span class="mono">Check-in</span><strong id="mCi">Responder</strong></button>
  <button class="minirow" data-open="outrodia"><span>Editar check-in de outro dia</span><span>›</span></button>
+ <button class="minirow" data-go="plano" id="mPlano" hidden><span>Planejamento</span><span>›</span></button>
  <button class="opt" data-open="perguntar"><span class="mono">Perguntar</span><strong>O que eu faço?</strong></button>
 </div>
 
@@ -520,7 +560,7 @@ const WD=["dom","seg","ter","qua","qui","sex","sáb"];
 const WDL=["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
 const MES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 
-let ROT=null, H=null, SEM=null, EV=[], AG=null, TR={}, DI={};
+let ROT=null, H=null, SEM=null, EV=[], AG=null, TR={}, DI={}, FA=null;
 let today=todayISO();
 
 /* utilidades */
@@ -552,15 +592,29 @@ async function gh(path,raw){
  return raw?r.text():r.json();
 }
 /* rotina.json: "datas" (dia específico, ex.: treino trocado de dia) vale mais que a semana padrão em "dias" */
-function blocksFor(iso){return ROT?.datas?.[iso]||ROT?.dias?.[String(wdOf(iso))]||[]}
+function blocksFor(iso){
+ const f=faseInfo(iso),l=ROT?.datas?.[iso]||(f&&FA.dias?.[String(wdOf(iso))])||ROT?.dias?.[String(wdOf(iso))]||[];
+ if(!f)return l;
+ const w=faseWorkout(iso);return l.map(b=>b[2]==="treino"?[b[0],b[1],b[2],w?w.name:"Descanso"]:b)}
+/* fase.json (repositório privado): fase com data de início, etapas por semana e planejamento.
+   Na fase, o treino do dia vem da etapa da semana (dias: treino por dia da semana) e a agenda pode trocar dias (dias). */
+function faseInfo(iso){
+ if(!FA?.inicio)return null;const d=Math.round((Date.parse(iso+"T12:00:00Z")-Date.parse(FA.inicio+"T12:00:00Z"))/864e5);
+ if(d<0||d>=(FA.semanas||12)*7)return null;
+ const sem=Math.floor(d/7)+1,rep=Math.max(0,+(ls("lam:faseRep")||0)),et=Math.max(1,sem-rep);
+ return{d,sem,rep,et,e:(FA.etapas||[]).find(x=>et>=x.de&&et<=x.ate)||null}}
+function faseWorkout(iso){const f=faseInfo(iso);if(!f?.e)return null;return f.e.dias?.[String(wdOf(iso))]||f.e.treino||null}
+function faseDe(){return "da "+String(FA?.titulo||"fase").toLowerCase()}
+function faseEsc(){const e=FA?.escolha;if(!e)return"";const v=ls("lam:esc:"+e.id);return v!=null?v:(e.valor||"")}
 function workoutFile(iso){
  if(!AG)return "";
  if(AG.datas&&Object.prototype.hasOwnProperty.call(AG.datas,iso))return AG.datas[iso]||"";
+ if(AG.ate&&iso>String(AG.ate))return "";
  return AG.semana?.[WDL[wdOf(iso)]]||"";
 }
-function workout(iso){const f=workoutFile(iso);return f?TR[f]||{name:cap(f.split("/").pop().replace(".yaml","").replace(/-/g," "))}:null}
+function workout(iso){if(faseInfo(iso))return faseWorkout(iso);const f=workoutFile(iso);return f?TR[f]||{name:cap(f.split("/").pop().replace(".yaml","").replace(/-/g," "))}:null}
 function abbr(w){if(!w)return"—";const n=(w.name||"").toLowerCase();
- if(n.includes("longão"))return"Lon";if(n.includes("corrida"))return"Cor";if(n.includes("hyrox"))return"Hyr";if(n.includes("glúte")||n.includes("posterior"))return"For";return cap((w.name||"").slice(0,3))}
+ if(n.includes("trote"))return"Tro";if(n.includes("caminhada"))return"Cam";if(n.includes("longão"))return"Lon";if(n.includes("corrida"))return"Cor";if(n.includes("hyrox"))return"Hyr";if(n.includes("glúte")||n.includes("posterior"))return"For";return cap((w.name||"").slice(0,3))}
 function minOf(v){return typeof v==="string"&&v.includes("-")?v.split("-")[0]:v}
 function fmtEx(e){
  const p=[];const t=e.time!=null?(/^\d+$/.test(String(e.time))?e.time+" s":e.time):null;
@@ -614,6 +668,7 @@ function planHTML(w){
  return tabs+`<div class="plan glass">${l[tPh].html}</div>`+hint}
 function wStats(w){
  if(!w)return[];
+ if(w.stats)return w.stats;
  if(w.exercises){const l=w.exercises;return[[l.length,"exercícios"],[l.reduce((a,e)=>a+(+e.sets||0),0),"séries"],[l.filter(e=>e.unilateral).length,"unilaterais"]]}
  if(w.rounds){const l=w.rounds.flatMap(r=>r.exercises||[]);return[[w.rounds.length,"voltas"],[new Set(l.map(e=>e.name)).size,"exercícios"],[fmtT(w.rest_between_rounds)||"–","entre voltas"]]}
  if(w.steps){const l=flatSteps(w.steps),m=l.reduce((a,x)=>a+(+(String(x.time||"").match(/(\d+)\s*min/)||[0,0])[1]),0),d=l.find(x=>x.distance),hr=l.find(x=>x.hr);
@@ -621,18 +676,19 @@ function wStats(w){
  return[]}
 function wDur(w){
  if(!w)return"";
+ if(w.dur)return w.dur;
  if(w.steps){let m=0;w.steps.forEach(s=>{const x=String(s.time||"").match(/(\d+)\s*min/);if(x)m+=+x[1]});const d=w.steps.find(s=>s.distance);return d?String(d.distance).replace("km"," km"):m?m+" min":""}
  if(w.rounds)return w.rounds.length+" voltas";
  const c=(w.exercises||[]).length;return c?c+" exercícios":"";
 }
-function trainBlock(iso){const l=blocksFor(iso).filter(b=>b[2]==="treino"),w=workout(iso);return w&&w.sport&&w.sport!=="running"?l[l.length-1]:l[0]}
+function trainBlock(iso){if(faseInfo(iso))return null;const l=blocksFor(iso).filter(b=>b[2]==="treino"),w=workout(iso);return w&&w.sport&&w.sport!=="running"?l[l.length-1]:l[0]}
 function nameTxt(n){return String(n||"").replace(/\s*\+\s*/g," + ")}
 function nameLines(n){return esc(nameTxt(n)).replace(/ \+ /,"&nbsp;+<br>")}
 function deitar(iso){return [...blocksFor(iso)].reverse().find(b=>b[3]==="Deitar")}
 function acordar(iso){const l=blocksFor(iso);return l.find(b=>/^acordar/i.test(b[3]))||l[0]}
 
 async function load(){
- ROT=cacheGet("rotina");H=cacheGet("hoje");SEM=cacheGet("semana");AG=cacheGet("agenda");TR=cacheGet("treinos")||{};DI=cacheGet("diario")||{};EV=cacheGet("eventos")||[];
+ ROT=cacheGet("rotina");H=cacheGet("hoje");SEM=cacheGet("semana");AG=cacheGet("agenda");TR=cacheGet("treinos")||{};DI=cacheGet("diario")||{};EV=cacheGet("eventos")||[];FA=cacheGet("fase");
  renderAll();
  if(!ls(TK)){openSheet("ajustes");$("tokMsg").textContent="Cole o token para ver seus dados.";return}
  let step="conexão";
@@ -643,9 +699,9 @@ async function load(){
   if(!ping.ok)throw Object.assign(new Error("http "+ping.status),{status:ping.status});
   step="dados";
   const opt=p=>p.catch(()=>null);
-  const [h,s,e,ro,agTxt]=await Promise.all([gh("data/app/hoje.json"),opt(gh("data/app/semana.json")),opt(gh("data/app/eventos.json")),opt(gh("data/app/rotina.json")),opt(gh("treinos/agenda/semana.yaml",true))]);
+  const [h,s,e,ro,agTxt,fa]=await Promise.all([gh("data/app/hoje.json"),opt(gh("data/app/semana.json")),opt(gh("data/app/eventos.json")),opt(gh("data/app/rotina.json")),opt(gh("treinos/agenda/semana.yaml",true)),opt(gh("data/app/fase.json"))]);
   if(!h)throw Object.assign(new Error("sem hoje.json"),{status:404});
-  H=h;cacheSet("hoje",h); if(s){SEM=s;cacheSet("semana",s)} if(e){EV=e.eventos||[];cacheSet("eventos",EV)} if(ro){ROT=ro;cacheSet("rotina",ro)}
+  H=h;cacheSet("hoje",h); if(s){SEM=s;cacheSet("semana",s)} if(e){EV=e.eventos||[];cacheSet("eventos",EV)} if(ro){ROT=ro;cacheSet("rotina",ro)} FA=fa||null;cacheSet("fase",FA);
   if(agTxt&&window.jsyaml){try{AG=jsyaml.load(agTxt,{schema:jsyaml.CORE_SCHEMA});cacheSet("agenda",AG)}catch(_){}}
   setStatus("Conectado · dados de "+(H.atualizado||""));
   renderAll();
@@ -736,7 +792,7 @@ function renderDica(){
 /* anéis: de fora para dentro sono, passos, treino, água (água por último: é registrada à mão e costuma ficar sem marcar) */
 function ringsData(){
  const n=H?.noite||{},dia=(H?.data_ref===today?H?.dia:null)||{},meta=ROT?.meta_sono_h||8;
- const tPlan=Math.max(blocksFor(today).filter(b=>b[2]==="treino").length,workout(today)?1:0);
+ const tPlan=faseInfo(today)?(workout(today)?1:0):Math.max(blocksFor(today).filter(b=>b[2]==="treino").length,workout(today)?1:0);
  const tDone=(dia.treinos||[]).length;
  const pm=dia.passos_meta||8000,am=ROT?.meta_agua_ml||3000;
  return[
@@ -772,8 +828,9 @@ function renderHoje(){
  const d=today.split("-");$("hDay").textContent=+d[2];
  $("hDate").textContent=WDL[wdOf(today)]+", "+MES[+d[1]-1];
  $("hHello").textContent=greet()+(ROT?.nome?", "+ROT.nome:"");
- const cir=ROT?.cirurgia;
- if(cir){const n=Math.round((Date.parse(cir+"T12:00:00Z")-Date.parse(today+"T12:00:00Z"))/864e5),[,cm,cd]=cir.split("-");
+ const cir=ROT?.cirurgia,fi=faseInfo(today);
+ if(fi)$("hCount").innerHTML=`<button class="fbar" data-go="plano"><span>${esc(FA.titulo||"Fase")} · semana ${fi.sem}</span><span class="chip-lime">Planejamento →</span></button>`;
+ else if(cir){const n=Math.round((Date.parse(cir+"T12:00:00Z")-Date.parse(today+"T12:00:00Z"))/864e5),[,cm,cd]=cir.split("-");
   $("hCount").innerHTML=n>=0?`<span>${n===0?"É hoje":n===1?"Falta 1 dia":"Faltam "+n+" dias"}</span><span class="chip-lime">${cd}/${cm}</span>`:""}
  else $("hCount").innerHTML="";
  const est=H?.ontem?.estresse;
@@ -819,10 +876,12 @@ function renderTreino(){
  const w=workout(tSel),tb=trainBlock(tSel),st=wStats(w);
  $("tNow").innerHTML=`<div class="now"><div class="k"><span>${WDL[wdOf(tSel)]}${tb&&w?" · "+fmtH(tb[0])+(tb[1]?"–"+fmtH(tb[1]):""):""}</span></div><div class="ttl">${w?nameLines(w.name):"Descanso"}</div>${w?.description?`<div class="nx"><span>${esc(w.description)}</span></div>`:""}${st.length?`<div class="stats">${st.map(([v,l])=>`<div><b>${esc(v)}</b><span>${l}</span></div>`).join("")}</div>`:""}</div>`;
  const ph=planHTML(w);if($("tEx").dataset.h!==ph){$("tEx").innerHTML=ph;$("tEx").dataset.h=ph}
- const Z=ROT?.zonas||[["Z1","até 134"],["Z2","135–150"],["Z3","151–165"],["Z4","166–175"],["Z5","176+"]];
+ const Z=ROT?.zonas||[["Z1","até 134","mais lento que 7:45/km","< 7,7 km/h"],["Z2","135–150","7:45–7:00/km","7,7–8,6 km/h"],["Z3","151–165","7:00–6:30/km","8,6–9,2 km/h"],["Z4","166–175","6:30–5:45/km","9,2–10,4 km/h"],["Z5","176+","mais rápido que 5:45/km","> 10,4 km/h"]];
  const zc=["#c9d4ff","#ff9fcb","#ff5ea8","#e0307f","#8a1450"];
- $("tZones").innerHTML=Z.map((z,i)=>`<div class="${i===1?"me":""}"><b>${z[0]}</b><i style="--c:${zc[i]};width:${30+i*14}%"></i><span>${z[1]}</span></div>`).join("");
+ $("tZones").innerHTML=Z.map((z,i)=>`<div class="${i===1?"me":""}"><b>${z[0]}</b><i style="--c:${zc[i]};width:${30+i*14}%"></i><span>${esc(z[1])} bpm${z[2]?`<small>${esc(z[2])} · esteira ${esc(z[3]||"")}</small>`:""}</span></div>`).join("");
  const t=H?.treino||{};
+ const fi=faseInfo(today);$("tCargaH").hidden=$("tCargaMore").hidden=!!fi;
+ if(fi){$("tCarga").innerHTML=`<p class="note fnote">Carga e Training Status ficam de fora enquanto durar a fase de ${esc((FA.titulo||"").toLowerCase())}. Use a FC das zonas acima.</p>`;return}
  $("tCarga").innerHTML=`<div class="glass"><b>${num(t.km_7)}<small>km</small></b><span>7 dias</span></div><div class="glass"><b>${num(t.acwr,2)}</b><span>Carga</span></div><div class="glass"><b>${num(t.vo2max)}</b><span>VO2máx</span></div>`;
 }
 function renderCarga(){
@@ -919,8 +978,10 @@ function renderCorpo(){
  $("cPhases").hidden=!tot;
  $("cPhases").innerHTML=tot?`<div class="phases">${ph.map(x=>`<i style="width:${x[1]/tot*100}%;background:${x[2]}"></i>`).join("")}</div><div class="legend">${ph.map(x=>`<span style="--c:${x[2]}">${x[0]} ${Math.round(x[1])}′</span>`).join("")}</div>`:"";
  const hb=n.hrv_base||[];
- const rf=refs(n),hrvT=n.hrv==null?"":(hb.length&&n.hrv<hb[0]?"abaixo da sua faixa: treino leve":hb.length&&n.hrv>hb[1]?"acima da faixa: bom dia para treinar":["UNBALANCED","LOW","POOR"].includes(n.hrv_status)?"fora do seu padrão: treino leve":"dentro da sua faixa: treino mantido")+(rf.hrv?" ("+rf.hrv+")":"");
- const fcT=n.fc_rep==null||n.fc_base==null?"":n.fc_rep>n.fc_base+3?"acima do seu normal ("+Math.round(n.fc_base)+"): sinal de cansaço":"no seu normal ("+Math.round(n.fc_base)+")";
+ const rf=refs(n);let hrvT=n.hrv==null?"":(hb.length&&n.hrv<hb[0]?"abaixo da sua faixa: treino leve":hb.length&&n.hrv>hb[1]?"acima da faixa: bom dia para treinar":["UNBALANCED","LOW","POOR"].includes(n.hrv_status)?"fora do seu padrão: treino leve":"dentro da sua faixa: treino mantido")+(rf.hrv?" ("+rf.hrv+")":"");
+ const fiC=faseInfo(today);
+ if(fiC&&hrvT)hrvT=hrvT.replace("treino leve","caminhada mais curta").replace("bom dia para treinar","sinal bom de recuperação").replace("treino mantido","caminhada mantida")+(H?.fase?.base?.hrv?" · seu normal "+faseDe():" · ainda sem base "+faseDe());
+ const fcT=n.fc_rep==null||n.fc_base==null?"":n.fc_rep>n.fc_base+3?"acima do seu normal"+(fiC?" "+faseDe():"")+" ("+Math.round(n.fc_base)+"): "+(fiC?"pode ser esperado no começo; dia mais leve":"sinal de cansaço"):"no seu normal"+(fiC?" "+faseDe():"")+" ("+Math.round(n.fc_base)+")";
  const bb=n.bb_acordar,bbT=bb==null?"":bb>=70?"energia para o dia todo":bb>=45?"energia até a tarde":"tanque baixo: poupe energia";
  $("cEff").innerHTML=`<div><span>HRV</span><b>${n.hrv??"–"} ms</b><i>${hrvT}</i></div><div><span>FC repouso</span><b>${n.fc_rep??"–"} bpm</b><i>${fcT}</i></div><div><span>Bateria ao acordar</span><b>${bb??"–"}</b><i>${bbT}</i></div>`;
  const dep=deitar(today),b2=blocksFor(dayISO(1))[0];
@@ -928,6 +989,29 @@ function renderCorpo(){
  {const sr=sleepRec(today);if(sr.rec<sr.plan||sr.wake-1440<360)act="Deitar às "+fmtMin(sr.rec)+": amanhã acorda "+fmtMin(sr.wake)}
  $("cTip").hidden=!act;$("cTip").innerHTML=`<span class="mono">Para hoje</span><p>${esc(act)}</p>`;
 }
+/* planejamento da fase (fase.json): etapa atual, escolha, linha do tempo e regras */
+function renderPlano(){
+ $("mPlano").hidden=!FA;
+ if(!FA){$("pNow").innerHTML=`<p class="empty">Sem planejamento salvo</p>`;["pRange","pAviso","pEsc","pLinha","pSec"].forEach(i=>$(i).innerHTML="");return}
+ const f=faseInfo(today),tot=FA.semanas||12,ini=FA.inicio,dOf=s=>dayISO(s*7,ini);
+ $("pRange").textContent=tot+" semanas";
+ if(f){const e=f.e||{},a=dOf(f.sem-1);
+  $("pNow").innerHTML=`<div class="now"><div class="k"><span>Semana ${f.sem} de ${tot}</span><span>${dShort(a)} – ${dShort(dayISO(6,a))}</span></div><div class="ttl">${esc(e.titulo||FA.titulo)}</div>${e.resumo?`<p class="why2">${esc(e.resumo)}</p>`:""}${FA.intensidade?`<p class="pint"><b>Intensidade</b>${esc(FA.intensidade)}</p>`:""}${f.rep?`<div class="nx"><span>Etapa repetida</span><b>${f.rep===1?"1 semana":f.rep+" semanas"} atrás do calendário</b></div>`:""}<div class="pbt"><button data-frep="1">Dia ruim? Repetir esta etapa</button>${f.rep?`<button data-frep="-1">Desfazer</button>`:""}</div></div>`}
+ else $("pNow").innerHTML=`<div class="now"><div class="k"><span>${esc(FA.titulo||"Fase")}</span></div><div class="ttl">${today<ini?"Começa "+dShort(ini):"Fase concluída"}</div></div>`;
+ $("pAviso").textContent=FA.aviso||"";
+ const es=FA.escolha,v=faseEsc();
+ $("pEsc").innerHTML=es?`<div class="card glass pesc"><span class="mono ink">${esc(es.pergunta)}</span><div class="chips">${(es.opcoes||[]).map(([k,t])=>`<button data-esc="${esc(k)}" class="${k===v?"on":""}">${esc(t)}</button>`).join("")}</div>${es.nota?`<p class="note">${esc(es.nota)}</p>`:""}</div>`:"";
+ const L=FA.linha||[];
+ $("pLinha").innerHTML=L.map((m,i)=>{const a=dOf(m.sem),b=L[i+1]?dOf(L[i+1].sem):dayISO(tot*7,ini),st=today>=b?"past":today>=a?"cur":"";
+  const vt=m.var?(m.var[v]??m.var[""]):"",pode=[...(m.pode||[]),...(vt?[vt]:[])];
+  return `<div class="mk ${st}"><div class="mh"><b>${m.sem===0?"Início":m.sem+"<small> sem</small>"}</b><span>${dShort(a)}</span>${st==="cur"?`<em>agora</em>`:""}</div><div class="mb"><h4>${esc(m.titulo)}</h4>${howHTML(pode)}${m.evitar?.length?`<span class="mono">Ainda não</span><ul class="how no">${m.evitar.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}${m.nota?`<p class="note">${esc(m.nota)}</p>`:""}</div></div>`}).join("");
+ $("pSec").innerHTML=(FA.secoes||[]).map((x,i)=>`<article class="rule glass"><header><span class="n">${i+1}</span><h3>${esc(x.titulo)}</h3></header>${howHTML(x.itens||[])}</article>`).join("");
+}
+document.addEventListener("click",e=>{
+ const r=e.target.closest("[data-frep]");if(r){const n=Math.max(0,+(ls("lam:faseRep")||0)+(+r.dataset.frep));ls("lam:faseRep",n?String(n):null);tSel=null;renderAll();toast(+r.dataset.frep>0?"Etapa repetida: a semana fica igual":"Voltou ao calendário");return}
+ const c=e.target.closest("[data-esc]");if(c&&FA?.escolha){ls("lam:esc:"+FA.escolha.id,c.dataset.esc);renderPlano();toast("Salvo neste aparelho")}
+});
+
 /* hábitos */
 /* deitar conta como feito até 30 min antes ou depois do horário planejado */
 const DEITAR_TOL=30;
@@ -984,10 +1068,10 @@ function renderHabitos(){
 }
 document.addEventListener("click",e=>{const t=e.target.closest("[data-htab]");if(t){hbTab=t.dataset.htab;hbOff=0;renderHabitos();return}
  const n=e.target.closest("[data-hnav]");if(n){hbOff=Math.min(0,hbOff+(+n.dataset.hnav));renderHabitos()}});
-function renderAll(){today=todayISO();renderHoje();renderLinha();renderTreino();renderCarga();renderSono();renderCorpo();renderHabitos()}
+function renderAll(){today=todayISO();renderPlano();renderHoje();renderLinha();renderTreino();renderCarga();renderSono();renderCorpo();renderHabitos()}
 
 /* navegação */
-const TABOF={hoje:"hoje",linha:"hoje",treino:"treino",carga:"treino",sono:"sono",regras:"sono",corpo:"corpo",habitos:"corpo"};
+const TABOF={hoje:"hoje",linha:"hoje",plano:"hoje",treino:"treino",carga:"treino",sono:"sono",regras:"sono",corpo:"corpo",habitos:"corpo"};
 function go(v){closeSheets();document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id==="v-"+v));
  document.querySelectorAll(".bar [data-go]").forEach(b=>b.classList.toggle("on",b.dataset.go===TABOF[v]));window.scrollTo(0,0)}
 document.addEventListener("click",e=>{
@@ -1020,6 +1104,7 @@ function pqCtx(){
  return [`Agora são ${fmtMin(m)} de ${WDL[wdOf(today)]}, ${dShort(today)}.`,H?.semaforo?`Sinal do dia: ${H.semaforo}${H.semaforo_txt?" — "+H.semaforo_txt.replace(/\.$/,""):""}.`:"",
   n.sono_h!=null?`Noite: dormiu ${hmTxt(n.sono_h)} (meta ${ROT?.meta_sono_h||8}h), HRV ${n.hrv} ms, FC repouso ${n.fc_rep}, bateria ao acordar ${n.bb_acordar}.`:"",
   alt?`Fora do normal: ${alt}.`:"",md.sono_7!=null?`Média 7 dias: sono ${hmTxt(md.sono_7)}, HRV ${Math.round(md.hrv_7)} ms, FC ${Math.round(md.fc_7)}.`:"",
+  faseInfo(today)?`Fase atual: ${FA.titulo}, semana ${faseInfo(today).sem} (início ${dShort(FA.inicio)}). ${faseInfo(today).e?.resumo||""} ${FA.aviso||""} Nesta fase, ignore carga e Training Status e compare sono, HRV e FC com as semanas da fase.`:"",
   `Treino de hoje: ${w?w.name+(w.description?" ("+w.description+")":""):"descanso"}.`,cur?`Agora: ${cur[3]}.`:"",
   bl.length?`Agenda: ${bl.map(b=>fmtH(b[0])+" "+b[3]).join("; ")}.`:"",`Deitar recomendado: ${fmtMin(sleepRec(today).rec)} (agenda ${fmtH(dep?dep[0]:"22:00")}).`].filter(Boolean).join("\n")}
 function mdLite(t){return esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").split(/\n{2,}/).map(p=>{const ls_=p.split("\n");if(ls_.every(l=>/^\s*([-•*]|\d+\.)\s/.test(l)))return "<ul>"+ls_.map(l=>"<li>"+l.replace(/^\s*([-•*]|\d+\.)\s/,"")+"</li>").join("")+"</ul>";return "<p>"+p.replace(/\n/g,"<br>")+"</p>"}).join("")}
